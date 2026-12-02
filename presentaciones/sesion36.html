@@ -5,260 +5,533 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sesión 36: Arquitectura Single Page Application (SPA) Ligera | Desarrollo de Aplicaciones Web</title>
   <style>
-    :root {
-      --bg: #f4f8fb;
-      --card-bg: rgba(255, 255, 255, 0.88);
-      --card-bg-hover: rgba(255, 255, 255, 0.98);
-      --border: #d0dbe5;
-      --border-focus: #0969da;
-      --accent: #0969da;
-      --accent-green: #1a7f37;
-      --accent-silver: #627282;
-      --accent-orange: #d29922;
-      --text: #334155;
-      --text-bright: #0f172a;
-      --font-mono: 'Fira Code', monospace;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background-color: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      height: 100vh;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-    header {
-      padding: 12px 28px;
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .brand { font-weight: 700; color: var(--text-bright); font-size: 0.95rem; }
-    .tag {
-      background-color: #ddf4ff;
-      color: var(--accent);
-      padding: 4px 12px;
-      border-radius: 12px;
-      font-size: 0.75rem;
-      font-family: var(--font-mono);
-      font-weight: 600;
-      border: 1px solid #b6e3ff;
-    }
-    main { flex: 1; display: flex; position: relative; overflow: hidden; }
-    .slide {
-      position: absolute;
-      inset: 0;
-      padding: 30px 60px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      opacity: 0;
-      visibility: hidden;
-      transform: translateX(30px);
-      transition: all 0.3s ease;
-    }
-    .slide.active { opacity: 1; visibility: visible; transform: translateX(0); }
-    h1 { font-size: 2rem; color: var(--text-bright); margin-bottom: 12px; }
-    h2 { font-size: 1.5rem; color: var(--text-bright); margin-bottom: 16px; }
-    p.lead { font-size: 1.05rem; line-height: 1.5; max-width: 900px; margin-bottom: 18px; color: #475569; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
-    .card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 18px;
-      cursor: pointer;
-      transition: all 0.25s ease;
-      display: flex;
-      flex-direction: column;
-    }
-    .card:hover { background: var(--card-bg-hover); border-color: var(--border-focus); transform: translateY(-2px); }
-    .card.expanded { border-color: var(--accent); background: #ffffff; }
-    .card-header { font-weight: 600; color: var(--text-bright); margin-bottom: 8px; display: flex; justify-content: space-between; }
-    .expand-hint { font-size: 0.75rem; color: var(--accent); font-family: var(--font-mono); }
-    .card p, .card li { font-size: 0.88rem; line-height: 1.45; color: var(--text); }
-    .card-details { max-height: 0; overflow: hidden; opacity: 0; transition: all 0.3s ease; font-size: 0.82rem; color: #475569; }
-    .card.expanded .card-details { max-height: 240px; opacity: 1; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
-    .interactive-box {
-      margin-top: 18px;
-      padding: 14px 18px;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--accent);
-      border-radius: 6px;
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-    }
-    footer {
-      padding: 12px 28px;
-      background: rgba(255, 255, 255, 0.85);
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .progress { font-size: 0.85rem; font-family: var(--font-mono); color: var(--accent); font-weight: 600; }
-    .controls { display: flex; gap: 10px; }
-    button {
-      background: #ffffff;
-      color: var(--text-bright);
-      border: 1px solid var(--border);
-      padding: 7px 18px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    button:hover { background: #f1f5f9; }
-    button:disabled { opacity: 0.4; cursor: not-allowed; }
-  </style>
+:root {
+  --bg: #f3f7fb;
+  --bg-2: #e8f1f8;
+  --card: rgba(255, 255, 255, 0.94);
+  --card-hover: #ffffff;
+  --border: #d3dfea;
+  --border-strong: #b9cad9;
+  --accent: #0969da;
+  --accent-soft: #ddf4ff;
+  --green: #1a7f37;
+  --green-soft: #dafbe1;
+  --orange: #b35900;
+  --orange-soft: #fff1d6;
+  --red: #b42318;
+  --red-soft: #ffebe9;
+  --silver: #5b6b7c;
+  --text: #334155;
+  --text-bright: #0f172a;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, #e3f0fb 0%, transparent 60%),
+    radial-gradient(900px 500px at 110% 110%, #e8f8ee 0%, transparent 55%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+header {
+  flex: 0 0 auto;
+  height: 56px;
+  padding: 0 28px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.brand { font-weight: 800; color: var(--text-bright); font-size: 0.92rem; letter-spacing: 0.2px; }
+.brand span { color: var(--accent); }
+.tag {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid #b6e3ff;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-family: var(--mono);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 62vw;
+}
+main { flex: 1 1 auto; position: relative; overflow: hidden; }
+.slide {
+  position: absolute;
+  inset: 0;
+  padding: 26px 52px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(18px);
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s;
+}
+.slide.active { opacity: 1; visibility: visible; transform: translateX(0); }
+.slide-inner { width: 100%; max-width: 1380px; margin: auto; }
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid #b6e3ff;
+  border-radius: 999px;
+  padding: 5px 12px;
+  margin-bottom: 12px;
+}
+.kicker.green { color: var(--green); background: var(--green-soft); border-color: #aceebb; }
+.kicker.orange { color: var(--orange); background: var(--orange-soft); border-color: #ffd8a8; }
+.kicker.red { color: var(--red); background: var(--red-soft); border-color: #ffcecb; }
+h1 { font-size: 2.35rem; line-height: 1.12; color: var(--text-bright); margin-bottom: 10px; letter-spacing: -0.02em; }
+h2 { font-size: 1.7rem; line-height: 1.18; color: var(--text-bright); margin-bottom: 8px; letter-spacing: -0.01em; }
+h3 { font-size: 0.98rem; color: var(--text-bright); margin-bottom: 4px; }
+.lead { font-size: 1.04rem; line-height: 1.48; color: #475569; max-width: 1050px; margin-bottom: 14px; }
+.lead strong { color: var(--text-bright); }
+.small { font-size: 0.82rem; color: var(--silver); line-height: 1.45; }
+.grid-2, .grid-3, .grid-4 { display: grid; gap: 14px; align-items: stretch; }
+.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 15px 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card.clickable { cursor: pointer; }
+.card.clickable:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 22px rgba(9, 105, 218, 0.10); }
+.card.expanded { border-color: var(--accent); background: #fff; }
+.card-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; margin-bottom: 6px; }
+.card p, .card li { font-size: 0.9rem; line-height: 1.45; color: var(--text); }
+.card ul { padding-left: 18px; }
+.card li { margin-bottom: 5px; }
+.card-details {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: all 0.25s ease;
+  font-size: 0.8rem;
+  color: #4b5b6b;
+  line-height: 1.45;
+}
+.card.expanded .card-details { max-height: 320px; opacity: 1; margin-top: 9px; padding-top: 9px; border-top: 1px dashed var(--border); }
+.expand-hint { font-size: 0.72rem; color: var(--accent); font-family: var(--mono); white-space: nowrap; }
+.num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 800;
+  margin-right: 8px;
+}
+.term { font-size: 1.02rem; font-weight: 800; color: var(--text-bright); margin-bottom: 4px; }
+.analogy { margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--border); font-size: 0.8rem; color: #4b5b6b; font-style: italic; }
+.theory-detail { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 0.82rem; line-height: 1.42; color: #4b5b6b; }
+.analogy::before { content: "En la vida diaria: "; font-style: normal; font-weight: 700; color: var(--silver); }
+.objective { min-height: 92px; }
+.objective p { font-size: 0.88rem; }
+.timeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.step { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px; }
+.step::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 3px; border-radius: 3px; background: var(--accent); }
+.step .time { font-family: var(--mono); font-size: 0.72rem; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
+.step strong { display: block; color: var(--text-bright); font-size: 0.9rem; margin-bottom: 3px; }
+.step p { font-size: 0.78rem; line-height: 1.4; color: #4b5b6b; }
+.interactive-box {
+  margin-top: 12px;
+  padding: 12px 15px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.interactive-box strong { color: var(--text-bright); }
+.terminal {
+  background: #0d1726;
+  border: 1px solid #26364a;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(2, 8, 20, 0.22);
+}
+.terminal-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 11px;
+  background: #132033;
+  border-bottom: 1px solid #26364a;
+}
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.dot.r { background: #ff5f56; } .dot.y { background: #ffbd2e; } .dot.g { background: #27c93f; }
+.terminal-title { margin-left: 8px; font-family: var(--mono); font-size: 0.7rem; color: #8ea4bd; }
+pre.code {
+  margin: 0;
+  padding: 13px 15px;
+  color: #e6edf6;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 52vh;
+  overflow: auto;
+}
+pre.code.small { font-size: 0.7rem; }
+table.cases { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+table.cases th, table.cases td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.cases th { font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--silver); }
+table.cases code { font-family: var(--mono); font-size: 0.74rem; background: #f1f5f9; padding: 1px 4px; border-radius: 4px; }
+.checklist { display: grid; gap: 7px; }
+.check { display: flex; gap: 9px; align-items: flex-start; font-size: 0.82rem; line-height: 1.4; }
+.check .box { flex: 0 0 16px; width: 16px; height: 16px; border: 1.5px solid var(--border-strong); border-radius: 4px; margin-top: 1px; background: #fff; }
+.check strong { color: var(--text-bright); }
+.callout { margin-top: 12px; padding: 11px 14px; border-radius: 8px; font-size: 0.84rem; line-height: 1.45; }
+.callout.blue { background: var(--accent-soft); border: 1px solid #b6e3ff; color: #0a4b8c; }
+.callout.green { background: var(--green-soft); border: 1px solid #aceebb; color: #0b4f22; }
+.callout.orange { background: var(--orange-soft); border: 1px solid #ffd8a8; color: #6b3a00; }
+.callout.red { background: var(--red-soft); border: 1px solid #ffcecb; color: #7a1a12; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-family: var(--mono); font-size: 0.7rem; font-weight: 800; }
+.badge.get { background: #ddf4ff; color: #0550ae; } .badge.post { background: #dafbe1; color: #116329; }
+.badge.put { background: #fff8c5; color: #7d4e00; } .badge.delete { background: #ffebe9; color: #a40e26; }
+.badge.patch { background: #fbefff; color: #8250df; }
+.buttons { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 12px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border);
+  background: #fff; color: var(--text-bright); font-size: 0.82rem; font-weight: 700;
+  text-decoration: none;
+}
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn:hover { filter: brightness(0.98); }
+.footer-note { margin-top: 12px; font-size: 0.76rem; color: var(--silver); }
+.layout-result { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 16px; align-items: start; }
+.criteria-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 15px; }
+.criteria-card h3 { margin-bottom: 8px; }
+.criteria-card ul { padding-left: 18px; }
+.criteria-card li { font-size: 0.8rem; line-height: 1.42; margin-bottom: 6px; }
+.code-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.code-card { background: #0d1726; border: 1px solid #26364a; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 24px rgba(2, 8, 20, 0.18); }
+.code-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; background: #132033; border-bottom: 1px solid #26364a; }
+.code-card-head code { background: none; color: #8ea4bd; font-size: 0.7rem; padding: 0; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-family: var(--mono); font-size: 0.64rem; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap; }
+.pill.lab { background: #ddf4ff; color: #0550ae; }
+.pill.proj { background: #dafbe1; color: #116329; }
+pre.code-panel { margin: 0; padding: 12px 14px; color: #e6edf6; font-family: var(--mono); font-size: 0.76rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-height: 44vh; overflow: auto; }
+.code-watch { padding: 9px 12px 10px; border-top: 1px solid #26364a; background: #111d2e; }
+.code-watch ul { list-style: none; padding: 0; margin: 0; }
+.code-watch li { position: relative; padding-left: 14px; margin-bottom: 4px; font-size: 0.79rem; line-height: 1.38; color: #b9cad9; }
+.code-watch li::before { content: "→"; position: absolute; left: 0; color: #7ee787; }
+.code-watch code { background: rgba(255,255,255,0.08); color: #e6edf6; }
+.code-panel .k, .code-panel .kn, .code-panel .kd { color: #ff7b72; }
+.code-panel .s, .code-panel .s1, .code-panel .s2, .code-panel .sb, .code-panel .sd { color: #a5d6ff; }
+.code-panel .c1, .code-panel .cm, .code-panel .c { color: #8b949e; font-style: italic; }
+.code-panel .nf, .code-panel .fm { color: #d2a8ff; }
+.code-panel .nd { color: #ffa657; }
+.code-panel .mi, .code-panel .mf { color: #79c0ff; }
+.code-panel .nb, .code-panel .bp { color: #ffa657; }
+.code-panel .o, .code-panel .ow { color: #ff7b72; }
+.code-panel .nc { color: #f2cc60; }
+.code-panel .nn { color: #e6edf6; }
+.code-panel .err { color: #ff7b72; }
+footer {
+  flex: 0 0 auto;
+  height: 52px;
+  padding: 0 28px;
+  background: rgba(255, 255, 255, 0.9);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.progress { font-size: 0.8rem; font-family: var(--mono); color: var(--accent); font-weight: 800; }
+.progress span { color: var(--silver); font-weight: 500; }
+.controls { display: flex; gap: 8px; }
+button {
+  background: #fff; color: var(--text-bright); border: 1px solid var(--border);
+  padding: 7px 15px; border-radius: 7px; cursor: pointer; font-weight: 700; font-size: 0.8rem;
+  font-family: var(--sans);
+}
+button:hover { background: #f8fafc; }
+button:disabled { opacity: 0.38; cursor: not-allowed; }
+code { font-family: var(--mono); font-size: 0.86em; background: #eef4fa; padding: 1px 5px; border-radius: 4px; color: #0a3069; }
+pre code { background: none; padding: 0; color: inherit; }
+ul.clean { list-style: none; padding: 0; }
+ul.clean li { position: relative; padding-left: 18px; margin-bottom: 6px; font-size: 0.84rem; line-height: 1.42; }
+ul.clean li::before { content: "→"; position: absolute; left: 0; color: var(--accent); font-weight: 800; }
+@media (max-width: 1180px) {
+  .slide { padding: 20px 26px 16px; }
+  h1 { font-size: 2rem; } h2 { font-size: 1.45rem; }
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .layout-result { grid-template-columns: 1fr; }
+  .code-grid { grid-template-columns: 1fr; }
+  pre.code-panel { max-height: 30vh; }
+}
+@media print {
+  body { overflow: visible; height: auto; }
+  header, footer, .controls { display: none; }
+  main { display: block; }
+  .slide { position: relative; opacity: 1; visibility: visible; transform: none; page-break-after: always; min-height: 100vh; }
+}
+</style>
 </head>
 <body>
   <header>
-    <div class="brand">TecNM Cancún &bull; DAB-2201</div>
+    <div class="brand">TecNM Cancún <span>·</span> DAB-2201</div>
     <div class="tag">SESIÓN 36 / 40 &bull; Arquitectura Single Page Application (SPA) Ligera</div>
   </header>
-
   <main>
-    <section class="slide active">
-      <div class="tag" style="width: fit-content; margin-bottom: 10px;">BLOQUE 4: DESPLIEGUE, FRONTEND SPA Y PRUEBAS E2E</div>
+    <section class="slide active"><div class="slide-inner">
+      <div class="kicker">Sesión 36 / 40 &bull; Bloque 4: Despliegue, Frontend SPA y Pruebas E2E</div>
       <h1>Arquitectura Single Page Application (SPA) Ligera</h1>
-      <p class="lead">Sesión 36 del curso. Despliegue en producción, arquitectura SPA en cliente, pruebas E2E y observabilidad con la Tríada Metodológica.</p>
-      <div class="grid-3">
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span style="color: var(--accent);">01. El Artesano</span><span class="expand-hint">[+]</span></div>
-          <p>Codificación manual sin IA para experimentar el consumo con Fetch, manejo de DOM y Dockerfiles.</p>
-          <div class="card-details">Desarrolla la intuición técnica de peticiones de red asíncronas, estado cliente y contenedores.</div>
+      <p class="lead"><strong>La pregunta de hoy:</strong> ¿Cómo navegas entre vistas sin recargar la página?</p>
+      <p class="small" style="margin-bottom:8px;"><strong>Al finalizar la clase podrás:</strong></p>
+      <div class="grid-3"><div class="card objective"><div class="term"><span class="num">01</span>Objetivo</div><p>Implementar un ruteador por hash.</p></div><div class="card objective"><div class="term"><span class="num">02</span>Objetivo</div><p>Renderizar una vista según la URL.</p></div><div class="card objective"><div class="term"><span class="num">03</span>Objetivo</div><p>Verificar que la navegación no recarga el documento.</p></div></div>
+      <div class="callout blue" style="margin-top:12px;">
+        <strong>El resultado de la clase:</strong> Tu SPA se verá así. Lo verás completo en la última diapositiva y lo comprobarás en el cuaderno.
+      </div>
+      <div class="small" style="margin-top:9px;">Docente: MCC. Iván Márquez Larios (<code>ijmarquezl</code>) &bull; TecNM Cancún</div>
+</div></section>
+    <section class="slide"><div class="slide-inner">
+      <div class="kicker">Mapa de la sesión</div>
+      <h2>Qué vamos a hacer y en qué orden</h2>
+      <div class="timeline">
+        <div class="step"><div class="time">00–15 min</div><strong>Conceptos desde cero</strong><p>Las palabras que necesitas para entender el problema.</p></div>
+        <div class="step"><div class="time">15–30 min</div><strong>Teoría y arquitectura</strong><p>Cómo funciona por dentro y por qué está diseñado así.</p></div>
+        <div class="step"><div class="time">30–50 min</div><strong>El reto</strong><p>Implementas el resultado final sin pasos intermedios.</p></div>
+        <div class="step"><div class="time">50–60 min</div><strong>Verificación</strong><p>El verificador compara tu resultado con el esperado.</p></div>
+      </div>
+      <div class="grid-2" style="margin-top:6px;">
+        <div class="card">
+          <h3>Lo que ya deberías saber</h3>
+          <ul class="clean"><li>Sesión 35: DOM y estado</li><li>Saber qué es una URL y un hash</li></ul>
         </div>
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span style="color: var(--accent-silver);">02. El Científico</span><span class="expand-hint">[+]</span></div>
-          <p>Especificación C-R-E-O para arquitecturas de despliegue PaaS, SPA sin recarga y suites E2E.</p>
-          <div class="card-details">Define contratos de integración frontend-backend, tareas en background y healthchecks estandarizados.</div>
-        </div>
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span style="color: var(--accent-green);">03. El Auditor</span><span class="expand-hint">[+]</span></div>
-          <p>Test Harness automatizado con Newman CLI, verificación de latencia y pruebas de estado en vivo.</p>
-          <div class="card-details">Somete la plataforma web completa a pruebas de estrés y registra el release final en GitHub.</div>
+        <div class="card">
+          <h3>La pregunta que responde la sesión</h3>
+          <p>¿Cómo navegas entre vistas sin recargar la página?</p>
+          <div class="small" style="margin-top:8px;">Si al final puedes responderla con un ejemplo propio, la sesión cumplió su objetivo.</div>
         </div>
       </div>
-    </section>
-
-    <section class="slide">
-      <h2>00–20 min: Fundamentos Teóricos — Navegación Sin Recarga y Ruteo del Lado del Cliente</h2>
+</div></section>
+    <section class="slide"><div class="slide-inner">
+      <div class="kicker green">Conceptos desde cero</div>
+      <h2>Cuatro ideas que sostienen toda la sesión</h2>
+      <p class="lead">No son definiciones para memorizar: son modelos mentales para decidir mejor frente al código.</p>
+      <div class="grid-2">
+      <div class="card">
+        <div class="term"><span class="num">01</span>SPA</div>
+        <p>Aplicación que carga una sola página y cambia sus vistas con JavaScript.</p>
+        <div class="analogy">Como una casa con varias habitaciones: no cambias de casa, cambias de cuarto.</div>
+      </div>
+      <div class="card">
+        <div class="term"><span class="num">02</span>Ruteador</div>
+        <p>Componente que decide qué vista mostrar según la URL.</p>
+        <div class="analogy">Como el mapa de un centro comercial: según el número, te dirige a la tienda.</div>
+      </div>
+      <div class="card">
+        <div class="term"><span class="num">03</span>Hash routing</div>
+        <p>Navegación usando la parte de la URL después de #.</p>
+        <div class="analogy">Como los marcadores dentro de un mismo libro.</div>
+      </div>
+      <div class="card">
+        <div class="term"><span class="num">04</span>Vista</div>
+        <p>Bloque de interfaz que se muestra para una ruta.</p>
+        <div class="analogy">Como una diapositiva dentro de la misma presentación.</div>
+      </div></div>
+</div></section>
+    <section class="slide"><div class="slide-inner">
+      <div class="kicker">Fundamentos</div>
+      <h2>Navegación Sin Recarga y Ruteo del Lado del Cliente</h2>
       <p class="lead">Una SPA carga un solo documento HTML inicial y actualiza las vistas dinámicamente interceptando la navegación.</p>
       <div class="grid-3">
-        
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span style="color: var(--accent);">01. Ruteo por Hash (`#route`) y History API</span><span class="expand-hint">[+]</span></div>
-          <p>El navegador detecta cambios de ruta mediante `window.onhashchange` o `history.pushState()` sin solicitar una página nueva al servidor.</p>
-          <div class="card-details">Proporciona una experiencia de usuario fluida idéntica a una aplicación de escritorio.</div>
-        </div>
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span style="color: var(--accent);">02. Arquitectura Basada en Componentes Vistas</span><span class="expand-hint">[+]</span></div>
-          <p>Cada ruta (`#/login`, `#/dashboard`, `#/usuarios`) se mapea a una función renderizadora independiente.</p>
-          <div class="card-details">Mantiene el código frontend modular, escalable y fácil de mantener.</div>
-        </div>
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span style="color: var(--accent);">03. Desacoplamiento Total Frontend/Backend</span><span class="expand-hint">[+]</span></div>
-          <p>El frontend es un conjunto de archivos estáticos (HTML/CSS/JS); el backend es exclusivamente una API REST JSON.</p>
-          <div class="card-details">Permite alojar el frontend en servicios CDN ultrarrápidos (GitHub Pages / Vercel).</div>
-        </div>
+      <div class="card">
+        <div class="card-head"><h3>01. Ruteo por Hash (<code>#route</code>) y History API</h3></div>
+        <p>El navegador detecta cambios de ruta mediante <code>window.onhashchange</code> o <code>history.pushState()</code> sin solicitar una página nueva al servidor.</p>
+        <p class="theory-detail">Proporciona una experiencia de usuario fluida idéntica a una aplicación de escritorio.</p>
       </div>
-      <div class="interactive-box">
-        <strong>Invariante de Producción:</strong> Una aplicación web profesional debe ser observable, escalable y reproducible en cualquier infraestructura.
+      <div class="card">
+        <div class="card-head"><h3>02. Arquitectura Basada en Componentes Vistas</h3></div>
+        <p>Cada ruta (<code>#/login</code>, <code>#/dashboard</code>, <code>#/usuarios</code>) se mapea a una función renderizadora independiente.</p>
+        <p class="theory-detail">Mantiene el código frontend modular, escalable y fácil de mantener.</p>
       </div>
-    </section>
-
-    <section class="slide">
-      <h2>Arquitectura de Despliegue y Frontend: Ruteador Minimalista en JavaScript</h2>
+      <div class="card">
+        <div class="card-head"><h3>03. Desacoplamiento Total Frontend/Backend</h3></div>
+        <p>El frontend es un conjunto de archivos estáticos (HTML/CSS/JS); el backend es exclusivamente una API REST JSON.</p>
+        <p class="theory-detail">Permite alojar el frontend en servicios CDN ultrarrápidos (GitHub Pages / Vercel).</p>
+      </div></div>
+</div></section>
+    <section class="slide"><div class="slide-inner">
+      <div class="kicker">Cómo funciona por dentro</div>
+      <h2>Ruteador Minimalista en JavaScript</h2>
       <p class="lead">Mapeo declarativo de rutas cliente:</p>
       <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h3>Diccionario de Rutas</h3></div>
+        <p><code>const routes = { &#x27;#/&#x27;: HomeView, &#x27;#/login&#x27;: LoginView, &#x27;#/perfil&#x27;: ProfileView };</code>.</p>
+        <div class="small" style="margin-top:7px; border-top:1px dashed var(--border); padding-top:7px;">El despachador lee <code>location.hash</code> e invoca la vista correspondiente en el contenedor principal.</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Guardias de Navegación (Route Guards)</h3></div>
+        <p>Funciones que verifican la existencia del JWT antes de renderizar una vista protegida.</p>
+        <div class="small" style="margin-top:7px; border-top:1px dashed var(--border); padding-top:7px;">Si el usuario no está autenticado, redirige automáticamente a <code>#/login</code>.</div>
+      </div></div>
+</div></section>
+    <section class="slide"><div class="slide-inner">
+      <div class="kicker green">Código en contexto</div>
+      <h2>Así se ve en el laboratorio y en tu proyecto</h2>
+      <p class="lead">Extractos reales, no aplicaciones completas. El proyecto usa <code>Tablero</code> como ejemplo; adapta los nombres a tu dominio.</p>
+      <div class="code-grid">
         
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span style="color: var(--accent-silver);">Diccionario de Rutas</span><span class="expand-hint">[+]</span></div>
-          <p>`const routes = { '#/': HomeView, '#/login': LoginView, '#/perfil': ProfileView };`.</p>
-          <div class="card-details">El despachador lee `location.hash` e invoca la vista correspondiente en el contenedor principal.</div>
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="pill lab">EN EL LABORATORIO</span>
+            <code>router.js</code>
+          </div>
+          <pre class="code-panel"><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">renderRoute</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">hash</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">location</span><span class="p">.</span><span class="nx">hash</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s2">"#/libros"</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">hash</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"#/libros"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="s2">"/api/libros"</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">datos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">json</span><span class="p">();</span>
+<span class="w">    </span><span class="nx">app</span><span class="p">.</span><span class="nx">innerHTML</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">datos</span><span class="p">.</span><span class="nx">libros</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">l</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`&lt;p&gt;</span><span class="si">${</span><span class="nx">l</span><span class="p">.</span><span class="nx">titulo</span><span class="si">}</span><span class="sb">&lt;/p&gt;`</span><span class="p">).</span><span class="nx">join</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+<span class="nb">window</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"hashchange"</span><span class="p">,</span><span class="w"> </span><span class="nx">renderRoute</span><span class="p">);</span>
+</pre>
+          <div class="code-watch"><ul><li>El hash no viaja al servidor; el navegador se lo entrega a JavaScript.</li><li><code>hashchange</code> permite cambiar de vista sin recargar.</li></ul></div>
         </div>
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span style="color: var(--accent-silver);">Guardias de Navegación (Route Guards)</span><span class="expand-hint">[+]</span></div>
-          <p>Funciones que verifican la existencia del JWT antes de renderizar una vista protegida.</p>
-          <div class="card-details">Si el usuario no está autenticado, redirige automáticamente a `#/login`.</div>
+        
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="pill proj">EN TU PROYECTO</span>
+            <code>frontend/router.js</code>
+          </div>
+          <pre class="code-panel"><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">renderRoute</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">hash</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">location</span><span class="p">.</span><span class="nx">hash</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s2">"#/tableros"</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">hash</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"#/tableros"</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">renderTableros</span><span class="p">();</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">hash</span><span class="p">.</span><span class="nx">startsWith</span><span class="p">(</span><span class="s2">"#/tableros/"</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">renderTareas</span><span class="p">(</span><span class="nx">hash</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="mf">2</span><span class="p">]);</span>
+<span class="w">  </span><span class="nx">app</span><span class="p">.</span><span class="nx">innerHTML</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"&lt;h2&gt;404&lt;/h2&gt;"</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="nb">window</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"hashchange"</span><span class="p">,</span><span class="w"> </span><span class="nx">renderRoute</span><span class="p">);</span>
+</pre>
+          <div class="code-watch"><ul><li>El proyecto usa <code>#/tableros</code> y <code>#/tableros/{id}</code>.</li><li>Una ruta desconocida muestra 404 sin recargar.</li></ul></div>
         </div>
       </div>
-    </section>
-
-    <section class="slide">
+      <div class="callout blue"><strong>Qué cambia:</strong> La SPA del proyecto tiene dos vistas: tableros y tareas.</div>
+    </div></section>
+    <section class="slide"><div class="slide-inner">
+      <div class="kicker red">Errores comunes</div>
       <h2>Puntos de Falla en SPAs</h2>
-      <p class="lead">Puntos críticos de falla que deben prevenirse en producción y auditarse en las respuestas del LLM:</p>
-      <div class="card" style="padding: 24px;">
-        <ul style="padding-left: 20px; line-height: 2;">
-          <li><strong>Fallo de recarga en servidores al usar History API sin configurar el fallback a `index.html` (error 404 en refresco).</strong></li><li><strong>Permitir que el usuario navegue a vistas privadas mediante manipulación del hash sin validar el token con la API.</strong></li><li><strong>Acumular datos en memoria entre cambios de pantalla sin limpiar formularios ni tablas.</strong></li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="slide">
-      <h2>Dinámica del Laboratorio y Protocolo de Entrega</h2>
+      <p class="lead">Estos son los puntos de falla que la verificación de hoy está diseñada para detectar.</p>
       <div class="grid-2">
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span>Estructura de la Clase (60 min)</span><span class="expand-hint">[+]</span></div>
-          <ul>
-            <li><strong>00–20 min:</strong> Fundamento teórico y arquitectura de producción.</li>
-            <li><strong>20–35 min:</strong> Fase 1: El Artesano (Código manual sin IA).</li>
-            <li><strong>35–45 min:</strong> Fase 2: El Científico (Prompt C-R-E-O).</li>
-            <li><strong>45–55 min:</strong> Fase 3: El Auditor (Test Harness / Newman E2E).</li>
-            <li><strong>55–60 min:</strong> Sincronización y commit en GitHub.</li>
-          </ul>
-          <div class="card-details">Verifica que las pruebas E2E terminen con 0 fallos antes de hacer el commit final.</div>
+        <div class="card" style="border-left:4px solid var(--red);">
+          <h3>Antipatrones que debes evitar</h3>
+          <ul class="clean"><li>Fallo de recarga en servidores al usar History API sin configurar el fallback a <code>index.html</code> (error 404 en refresco).</li><li>Permitir que el usuario navegue a vistas privadas mediante manipulación del hash sin validar el token con la API.</li><li>Acumular datos en memoria entre cambios de pantalla sin limpiar formularios ni tablas.</li></ul>
         </div>
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span>Evidencia Evaluada</span><span class="expand-hint">[+]</span></div>
-          <p>Tu archivo <code>auditorias/auditoria_sesion36.md</code> debe contener la matriz C-R-E-O y el reporte crítico.</p>
-          <div class="card-details">La entrega de la Sesión 40 concluye formalmente el Hito 4 y la acreditación final del curso.</div>
+        <div class="card">
+          <h3>Cómo lo comprueba el cuaderno</h3>
+          <ul class="clean"><li>El ruteador escucha el hash y renderiza vistas</li><li>La página contiene el contenedor y los enlaces</li></ul>
+          <div class="small" style="margin-top:8px;">No se evalúa cómo escribes el código: se evalúa el comportamiento que el cliente observa.</div>
         </div>
       </div>
-      <div class="interactive-box">
-        <strong>Docente Titular:</strong> MCC. Iván Márquez Larios (<code>ijmarquezl</code>) &bull; TecNM Cancún
-      </div>
-    </section>
-  </main>
+</div></section>
+    <section class="slide"><div class="slide-inner">
+      <div class="kicker green">El reto de hoy: resultado final</div>
+      <h2>Tu SPA se verá así</h2>
+      <div class="layout-result">
+        <div class="terminal"><div class="terminal-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="terminal-title">así se verá el resultado</span></div>
+          <pre class="code">http://localhost:8000/#/libros
+  -&gt; vista de lista de libros
 
+http://localhost:8000/#/libros/1
+  -&gt; vista de detalle del libro 1
+
+http://localhost:8000/#/no-existe
+  -&gt; vista 404
+
+Al cambiar el hash no se recarga el documento:
+solo se reemplaza el contenido de &lt;div id=&quot;app&quot;&gt;.</pre>
+        </div>
+        <div class="criteria-card">
+          <h3>Lo que debe cumplirse</h3>
+          <ul><li>Escucha el evento hashchange.</li><li>La ruta #/libros muestra la lista.</li><li>La ruta #/libros/{id} muestra el detalle.</li><li>Una ruta desconocida muestra 404.</li><li>La vista se renderiza dentro de #app sin recargar la página.</li></ul>
+          <div class="callout green" style="margin-top:10px;"><strong>2 comprobaciones</strong> en el verificador. Sin pasos intermedios: tú decides la estructura.</div>
+          <div class="small" style="margin-top:8px;">El hash no viaja al servidor: el navegador lo entrega a JavaScript y el ruteador decide.</div>
+        </div>
+      </div>
+      <div class="buttons">
+      <a class="btn primary" href="https://colab.research.google.com/github/ijmarquezl/tecnm-desarrollo-web/blob/main/laboratorios/sesion36/sesion36_laboratorio.ipynb" target="_blank" rel="noopener">Abrir el cuaderno en Colab &rarr;</a>
+      <a class="btn" href="https://ijmarquezl.github.io/tecnm-desarrollo-web/presentaciones/sesion36.html" target="_blank" rel="noopener">Ver esta presentación en línea</a>
+      <a class="btn" href="https://github.com/ijmarquezl/tecnm-desarrollo-web" target="_blank" rel="noopener">Repositorio del curso</a>
+    </div>
+</div></section>
+  </main>
   <footer>
-    <div class="progress" id="slideIndicator">SLIDE 1 / 5</div>
+    <div class="progress" id="slideIndicator">SLIDE 1 / 1</div>
     <div class="controls">
       <button id="prevBtn" onclick="prevSlide()" disabled>&larr; Anterior</button>
       <button id="nextBtn" onclick="nextSlide()">Siguiente &rarr;</button>
     </div>
   </footer>
-
   <script>
-    let currentSlide = 0;
-    const slides = document.querySelectorAll('.slide');
-    const indicator = document.getElementById('slideIndicator');
-    const prevBtn = document.getElementById('prevBtn');
-    const nextBtn = document.getElementById('nextBtn');
-    function updateSlides() {
-      slides.forEach((slide, index) => slide.classList.toggle('active', index === currentSlide));
-      indicator.textContent = `SLIDE ${currentSlide + 1} / ${slides.length}`;
-      prevBtn.disabled = currentSlide === 0;
-      nextBtn.disabled = currentSlide === slides.length - 1;
-    }
-    function nextSlide() { if (currentSlide < slides.length - 1) { currentSlide++; updateSlides(); } }
-    function prevSlide() { if (currentSlide > 0) { currentSlide--; updateSlides(); } }
-    function toggleCard(card) {
-      card.classList.toggle('expanded');
-      const hint = card.querySelector('.expand-hint');
-      if (hint) hint.textContent = card.classList.contains('expanded') ? '[-]' : '[+]';
-    }
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight' || e.key === ' ') nextSlide();
-      if (e.key === 'ArrowLeft') prevSlide();
-    });
-  </script>
+let currentSlide = 0;
+const slides = document.querySelectorAll('.slide');
+const indicator = document.getElementById('slideIndicator');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+
+function updateSlides() {
+  slides.forEach((slide, index) => slide.classList.toggle('active', index === currentSlide));
+  indicator.textContent = `SLIDE ${currentSlide + 1} / ${slides.length}`;
+  prevBtn.disabled = currentSlide === 0;
+  nextBtn.disabled = currentSlide === slides.length - 1;
+  if (location.hash !== `#${currentSlide + 1}`) {
+    history.replaceState(null, '', `#${currentSlide + 1}`);
+  }
+}
+function nextSlide() { if (currentSlide < slides.length - 1) { currentSlide++; updateSlides(); } }
+function prevSlide() { if (currentSlide > 0) { currentSlide--; updateSlides(); } }
+function toggleCard(card) {
+  card.classList.toggle('expanded');
+  const hint = card.querySelector('.expand-hint');
+  if (hint) hint.textContent = card.classList.contains('expanded') ? '[-]' : '[+]';
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+  if (e.key === 'Home') { currentSlide = 0; updateSlides(); }
+  if (e.key === 'End') { currentSlide = slides.length - 1; updateSlides(); }
+});
+const inicial = parseInt(location.hash.replace('#', ''), 10);
+if (!Number.isNaN(inicial) && inicial >= 1 && inicial <= slides.length) currentSlide = inicial - 1;
+updateSlides();
+</script>
 </body>
 </html>

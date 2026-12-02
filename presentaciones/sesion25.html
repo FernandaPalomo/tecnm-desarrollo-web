@@ -5,260 +5,536 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sesión 25: Consultas Complejas, Joins y Carga Ansiosa (Eager Loading) | Desarrollo de Aplicaciones Web</title>
   <style>
-    :root {
-      --bg: #f4f8fb;
-      --card-bg: rgba(255, 255, 255, 0.88);
-      --card-bg-hover: rgba(255, 255, 255, 0.98);
-      --border: #d0dbe5;
-      --border-focus: #0969da;
-      --accent: #0969da;
-      --accent-green: #1a7f37;
-      --accent-silver: #627282;
-      --accent-orange: #d29922;
-      --text: #334155;
-      --text-bright: #0f172a;
-      --font-mono: 'Fira Code', monospace;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background-color: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      height: 100vh;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-    header {
-      padding: 12px 28px;
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .brand { font-weight: 700; color: var(--text-bright); font-size: 0.95rem; }
-    .tag {
-      background-color: #ddf4ff;
-      color: var(--accent);
-      padding: 4px 12px;
-      border-radius: 12px;
-      font-size: 0.75rem;
-      font-family: var(--font-mono);
-      font-weight: 600;
-      border: 1px solid #b6e3ff;
-    }
-    main { flex: 1; display: flex; position: relative; overflow: hidden; }
-    .slide {
-      position: absolute;
-      inset: 0;
-      padding: 30px 60px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      opacity: 0;
-      visibility: hidden;
-      transform: translateX(30px);
-      transition: all 0.3s ease;
-    }
-    .slide.active { opacity: 1; visibility: visible; transform: translateX(0); }
-    h1 { font-size: 2rem; color: var(--text-bright); margin-bottom: 12px; }
-    h2 { font-size: 1.5rem; color: var(--text-bright); margin-bottom: 16px; }
-    p.lead { font-size: 1.05rem; line-height: 1.5; max-width: 900px; margin-bottom: 18px; color: #475569; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
-    .card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 18px;
-      cursor: pointer;
-      transition: all 0.25s ease;
-      display: flex;
-      flex-direction: column;
-    }
-    .card:hover { background: var(--card-bg-hover); border-color: var(--border-focus); transform: translateY(-2px); }
-    .card.expanded { border-color: var(--accent); background: #ffffff; }
-    .card-header { font-weight: 600; color: var(--text-bright); margin-bottom: 8px; display: flex; justify-content: space-between; }
-    .expand-hint { font-size: 0.75rem; color: var(--accent); font-family: var(--font-mono); }
-    .card p, .card li { font-size: 0.88rem; line-height: 1.45; color: var(--text); }
-    .card-details { max-height: 0; overflow: hidden; opacity: 0; transition: all 0.3s ease; font-size: 0.82rem; color: #475569; }
-    .card.expanded .card-details { max-height: 240px; opacity: 1; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
-    .interactive-box {
-      margin-top: 18px;
-      padding: 14px 18px;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--accent);
-      border-radius: 6px;
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-    }
-    footer {
-      padding: 12px 28px;
-      background: rgba(255, 255, 255, 0.85);
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .progress { font-size: 0.85rem; font-family: var(--font-mono); color: var(--accent); font-weight: 600; }
-    .controls { display: flex; gap: 10px; }
-    button {
-      background: #ffffff;
-      color: var(--text-bright);
-      border: 1px solid var(--border);
-      padding: 7px 18px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    button:hover { background: #f1f5f9; }
-    button:disabled { opacity: 0.4; cursor: not-allowed; }
-  </style>
+:root {
+  --bg: #f3f7fb;
+  --bg-2: #e8f1f8;
+  --card: rgba(255, 255, 255, 0.94);
+  --card-hover: #ffffff;
+  --border: #d3dfea;
+  --border-strong: #b9cad9;
+  --accent: #0969da;
+  --accent-soft: #ddf4ff;
+  --green: #1a7f37;
+  --green-soft: #dafbe1;
+  --orange: #b35900;
+  --orange-soft: #fff1d6;
+  --red: #b42318;
+  --red-soft: #ffebe9;
+  --silver: #5b6b7c;
+  --text: #334155;
+  --text-bright: #0f172a;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, #e3f0fb 0%, transparent 60%),
+    radial-gradient(900px 500px at 110% 110%, #e8f8ee 0%, transparent 55%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+header {
+  flex: 0 0 auto;
+  height: 56px;
+  padding: 0 28px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.brand { font-weight: 800; color: var(--text-bright); font-size: 0.92rem; letter-spacing: 0.2px; }
+.brand span { color: var(--accent); }
+.tag {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid #b6e3ff;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-family: var(--mono);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 62vw;
+}
+main { flex: 1 1 auto; position: relative; overflow: hidden; }
+.slide {
+  position: absolute;
+  inset: 0;
+  padding: 26px 52px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(18px);
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s;
+}
+.slide.active { opacity: 1; visibility: visible; transform: translateX(0); }
+.slide-inner { width: 100%; max-width: 1380px; margin: auto; }
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid #b6e3ff;
+  border-radius: 999px;
+  padding: 5px 12px;
+  margin-bottom: 12px;
+}
+.kicker.green { color: var(--green); background: var(--green-soft); border-color: #aceebb; }
+.kicker.orange { color: var(--orange); background: var(--orange-soft); border-color: #ffd8a8; }
+.kicker.red { color: var(--red); background: var(--red-soft); border-color: #ffcecb; }
+h1 { font-size: 2.35rem; line-height: 1.12; color: var(--text-bright); margin-bottom: 10px; letter-spacing: -0.02em; }
+h2 { font-size: 1.7rem; line-height: 1.18; color: var(--text-bright); margin-bottom: 8px; letter-spacing: -0.01em; }
+h3 { font-size: 0.98rem; color: var(--text-bright); margin-bottom: 4px; }
+.lead { font-size: 1.04rem; line-height: 1.48; color: #475569; max-width: 1050px; margin-bottom: 14px; }
+.lead strong { color: var(--text-bright); }
+.small { font-size: 0.82rem; color: var(--silver); line-height: 1.45; }
+.grid-2, .grid-3, .grid-4 { display: grid; gap: 14px; align-items: stretch; }
+.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 15px 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card.clickable { cursor: pointer; }
+.card.clickable:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 22px rgba(9, 105, 218, 0.10); }
+.card.expanded { border-color: var(--accent); background: #fff; }
+.card-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; margin-bottom: 6px; }
+.card p, .card li { font-size: 0.9rem; line-height: 1.45; color: var(--text); }
+.card ul { padding-left: 18px; }
+.card li { margin-bottom: 5px; }
+.card-details {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: all 0.25s ease;
+  font-size: 0.8rem;
+  color: #4b5b6b;
+  line-height: 1.45;
+}
+.card.expanded .card-details { max-height: 320px; opacity: 1; margin-top: 9px; padding-top: 9px; border-top: 1px dashed var(--border); }
+.expand-hint { font-size: 0.72rem; color: var(--accent); font-family: var(--mono); white-space: nowrap; }
+.num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 800;
+  margin-right: 8px;
+}
+.term { font-size: 1.02rem; font-weight: 800; color: var(--text-bright); margin-bottom: 4px; }
+.analogy { margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--border); font-size: 0.8rem; color: #4b5b6b; font-style: italic; }
+.theory-detail { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 0.82rem; line-height: 1.42; color: #4b5b6b; }
+.analogy::before { content: "En la vida diaria: "; font-style: normal; font-weight: 700; color: var(--silver); }
+.objective { min-height: 92px; }
+.objective p { font-size: 0.88rem; }
+.timeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.step { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px; }
+.step::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 3px; border-radius: 3px; background: var(--accent); }
+.step .time { font-family: var(--mono); font-size: 0.72rem; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
+.step strong { display: block; color: var(--text-bright); font-size: 0.9rem; margin-bottom: 3px; }
+.step p { font-size: 0.78rem; line-height: 1.4; color: #4b5b6b; }
+.interactive-box {
+  margin-top: 12px;
+  padding: 12px 15px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.interactive-box strong { color: var(--text-bright); }
+.terminal {
+  background: #0d1726;
+  border: 1px solid #26364a;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(2, 8, 20, 0.22);
+}
+.terminal-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 11px;
+  background: #132033;
+  border-bottom: 1px solid #26364a;
+}
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.dot.r { background: #ff5f56; } .dot.y { background: #ffbd2e; } .dot.g { background: #27c93f; }
+.terminal-title { margin-left: 8px; font-family: var(--mono); font-size: 0.7rem; color: #8ea4bd; }
+pre.code {
+  margin: 0;
+  padding: 13px 15px;
+  color: #e6edf6;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 52vh;
+  overflow: auto;
+}
+pre.code.small { font-size: 0.7rem; }
+table.cases { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+table.cases th, table.cases td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.cases th { font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--silver); }
+table.cases code { font-family: var(--mono); font-size: 0.74rem; background: #f1f5f9; padding: 1px 4px; border-radius: 4px; }
+.checklist { display: grid; gap: 7px; }
+.check { display: flex; gap: 9px; align-items: flex-start; font-size: 0.82rem; line-height: 1.4; }
+.check .box { flex: 0 0 16px; width: 16px; height: 16px; border: 1.5px solid var(--border-strong); border-radius: 4px; margin-top: 1px; background: #fff; }
+.check strong { color: var(--text-bright); }
+.callout { margin-top: 12px; padding: 11px 14px; border-radius: 8px; font-size: 0.84rem; line-height: 1.45; }
+.callout.blue { background: var(--accent-soft); border: 1px solid #b6e3ff; color: #0a4b8c; }
+.callout.green { background: var(--green-soft); border: 1px solid #aceebb; color: #0b4f22; }
+.callout.orange { background: var(--orange-soft); border: 1px solid #ffd8a8; color: #6b3a00; }
+.callout.red { background: var(--red-soft); border: 1px solid #ffcecb; color: #7a1a12; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-family: var(--mono); font-size: 0.7rem; font-weight: 800; }
+.badge.get { background: #ddf4ff; color: #0550ae; } .badge.post { background: #dafbe1; color: #116329; }
+.badge.put { background: #fff8c5; color: #7d4e00; } .badge.delete { background: #ffebe9; color: #a40e26; }
+.badge.patch { background: #fbefff; color: #8250df; }
+.buttons { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 12px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border);
+  background: #fff; color: var(--text-bright); font-size: 0.82rem; font-weight: 700;
+  text-decoration: none;
+}
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn:hover { filter: brightness(0.98); }
+.footer-note { margin-top: 12px; font-size: 0.76rem; color: var(--silver); }
+.layout-result { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 16px; align-items: start; }
+.criteria-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 15px; }
+.criteria-card h3 { margin-bottom: 8px; }
+.criteria-card ul { padding-left: 18px; }
+.criteria-card li { font-size: 0.8rem; line-height: 1.42; margin-bottom: 6px; }
+.code-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.code-card { background: #0d1726; border: 1px solid #26364a; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 24px rgba(2, 8, 20, 0.18); }
+.code-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; background: #132033; border-bottom: 1px solid #26364a; }
+.code-card-head code { background: none; color: #8ea4bd; font-size: 0.7rem; padding: 0; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-family: var(--mono); font-size: 0.64rem; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap; }
+.pill.lab { background: #ddf4ff; color: #0550ae; }
+.pill.proj { background: #dafbe1; color: #116329; }
+pre.code-panel { margin: 0; padding: 12px 14px; color: #e6edf6; font-family: var(--mono); font-size: 0.76rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-height: 44vh; overflow: auto; }
+.code-watch { padding: 9px 12px 10px; border-top: 1px solid #26364a; background: #111d2e; }
+.code-watch ul { list-style: none; padding: 0; margin: 0; }
+.code-watch li { position: relative; padding-left: 14px; margin-bottom: 4px; font-size: 0.79rem; line-height: 1.38; color: #b9cad9; }
+.code-watch li::before { content: "→"; position: absolute; left: 0; color: #7ee787; }
+.code-watch code { background: rgba(255,255,255,0.08); color: #e6edf6; }
+.code-panel .k, .code-panel .kn, .code-panel .kd { color: #ff7b72; }
+.code-panel .s, .code-panel .s1, .code-panel .s2, .code-panel .sb, .code-panel .sd { color: #a5d6ff; }
+.code-panel .c1, .code-panel .cm, .code-panel .c { color: #8b949e; font-style: italic; }
+.code-panel .nf, .code-panel .fm { color: #d2a8ff; }
+.code-panel .nd { color: #ffa657; }
+.code-panel .mi, .code-panel .mf { color: #79c0ff; }
+.code-panel .nb, .code-panel .bp { color: #ffa657; }
+.code-panel .o, .code-panel .ow { color: #ff7b72; }
+.code-panel .nc { color: #f2cc60; }
+.code-panel .nn { color: #e6edf6; }
+.code-panel .err { color: #ff7b72; }
+footer {
+  flex: 0 0 auto;
+  height: 52px;
+  padding: 0 28px;
+  background: rgba(255, 255, 255, 0.9);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.progress { font-size: 0.8rem; font-family: var(--mono); color: var(--accent); font-weight: 800; }
+.progress span { color: var(--silver); font-weight: 500; }
+.controls { display: flex; gap: 8px; }
+button {
+  background: #fff; color: var(--text-bright); border: 1px solid var(--border);
+  padding: 7px 15px; border-radius: 7px; cursor: pointer; font-weight: 700; font-size: 0.8rem;
+  font-family: var(--sans);
+}
+button:hover { background: #f8fafc; }
+button:disabled { opacity: 0.38; cursor: not-allowed; }
+code { font-family: var(--mono); font-size: 0.86em; background: #eef4fa; padding: 1px 5px; border-radius: 4px; color: #0a3069; }
+pre code { background: none; padding: 0; color: inherit; }
+ul.clean { list-style: none; padding: 0; }
+ul.clean li { position: relative; padding-left: 18px; margin-bottom: 6px; font-size: 0.84rem; line-height: 1.42; }
+ul.clean li::before { content: "→"; position: absolute; left: 0; color: var(--accent); font-weight: 800; }
+@media (max-width: 1180px) {
+  .slide { padding: 20px 26px 16px; }
+  h1 { font-size: 2rem; } h2 { font-size: 1.45rem; }
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .layout-result { grid-template-columns: 1fr; }
+  .code-grid { grid-template-columns: 1fr; }
+  pre.code-panel { max-height: 30vh; }
+}
+@media print {
+  body { overflow: visible; height: auto; }
+  header, footer, .controls { display: none; }
+  main { display: block; }
+  .slide { position: relative; opacity: 1; visibility: visible; transform: none; page-break-after: always; min-height: 100vh; }
+}
+</style>
 </head>
 <body>
   <header>
-    <div class="brand">TecNM Cancún &bull; DAB-2201</div>
+    <div class="brand">TecNM Cancún <span>·</span> DAB-2201</div>
     <div class="tag">SESIÓN 25 / 40 &bull; Consultas Complejas, Joins y Carga Ansiosa (Eager Loading)</div>
   </header>
-
   <main>
-    <section class="slide active">
-      <div class="tag" style="width: fit-content; margin-bottom: 10px;">BLOQUE 3: PERSISTENCIA RELACIONAL, ORM Y OWASP</div>
+    <section class="slide active"><div class="slide-inner">
+      <div class="kicker">Sesión 25 / 40 &bull; Bloque 3: Persistencia Relacional, ORM y OWASP</div>
       <h1>Consultas Complejas, Joins y Carga Ansiosa (Eager Loading)</h1>
-      <p class="lead">Sesión 25 del curso. Persistencia relacional, ORM asíncrono, control de migraciones y blindaje OWASP con la Tríada Metodológica.</p>
-      <div class="grid-3">
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span style="color: var(--accent);">01. El Artesano</span><span class="expand-hint">[+]</span></div>
-          <p>Codificación manual sin IA para comprender consultas SQL directas, transacciones y esquemas relacionales.</p>
-          <div class="card-details">Desarrolla la intuición técnica de modelos relacionales, migraciones y prevención de vulnerabilidades.</div>
+      <p class="lead"><strong>La pregunta de hoy:</strong> ¿Por qué una lista de 100 autores dispara 101 consultas?</p>
+      <p class="small" style="margin-bottom:8px;"><strong>Al finalizar la clase podrás:</strong></p>
+      <div class="grid-3"><div class="card objective"><div class="term"><span class="num">01</span>Objetivo</div><p>Cargar relaciones con selectinload.</p></div><div class="card objective"><div class="term"><span class="num">02</span>Objetivo</div><p>Evitar el problema N+1.</p></div><div class="card objective"><div class="term"><span class="num">03</span>Objetivo</div><p>Verificar que la respuesta anida los libros del autor.</p></div></div>
+      <div class="callout blue" style="margin-top:12px;">
+        <strong>El resultado de la clase:</strong> Tu consulta ansiosa se verá así. Lo verás completo en la última diapositiva y lo comprobarás en el cuaderno.
+      </div>
+      <div class="small" style="margin-top:9px;">Docente: MCC. Iván Márquez Larios (<code>ijmarquezl</code>) &bull; TecNM Cancún</div>
+</div></section>
+    <section class="slide"><div class="slide-inner">
+      <div class="kicker">Mapa de la sesión</div>
+      <h2>Qué vamos a hacer y en qué orden</h2>
+      <div class="timeline">
+        <div class="step"><div class="time">00–15 min</div><strong>Conceptos desde cero</strong><p>Las palabras que necesitas para entender el problema.</p></div>
+        <div class="step"><div class="time">15–30 min</div><strong>Teoría y arquitectura</strong><p>Cómo funciona por dentro y por qué está diseñado así.</p></div>
+        <div class="step"><div class="time">30–50 min</div><strong>El reto</strong><p>Implementas el resultado final sin pasos intermedios.</p></div>
+        <div class="step"><div class="time">50–60 min</div><strong>Verificación</strong><p>El verificador compara tu resultado con el esperado.</p></div>
+      </div>
+      <div class="grid-2" style="margin-top:6px;">
+        <div class="card">
+          <h3>Lo que ya deberías saber</h3>
+          <ul class="clean"><li>Sesión 24: migraciones</li><li>Saber qué es un JOIN</li></ul>
         </div>
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span style="color: var(--accent-silver);">02. El Científico</span><span class="expand-hint">[+]</span></div>
-          <p>Especificación C-R-E-O para modelos SQLAlchemy/Doctrine, migraciones Alembic y protección Anti-SQLi.</p>
-          <div class="card-details">Define contratos formales de datos, relaciones de entidad y políticas de seguridad CORS/CSRF.</div>
-        </div>
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span style="color: var(--accent-green);">03. El Auditor</span><span class="expand-hint">[+]</span></div>
-          <p>Test Harness automatizado con pruebas de penetración SQLi, auditoría transaccional y rollbacks.</p>
-          <div class="card-details">Somete la capa de datos a estrés de concurrencia y registra la bitácora en GitHub.</div>
+        <div class="card">
+          <h3>La pregunta que responde la sesión</h3>
+          <p>¿Por qué una lista de 100 autores dispara 101 consultas?</p>
+          <div class="small" style="margin-top:8px;">Si al final puedes responderla con un ejemplo propio, la sesión cumplió su objetivo.</div>
         </div>
       </div>
-    </section>
-
-    <section class="slide">
-      <h2>00–20 min: Fundamentos Teóricos — Optimización de Consultas ORM y Problema N+1</h2>
+</div></section>
+    <section class="slide"><div class="slide-inner">
+      <div class="kicker green">Conceptos desde cero</div>
+      <h2>Cuatro ideas que sostienen toda la sesión</h2>
+      <p class="lead">No son definiciones para memorizar: son modelos mentales para decidir mejor frente al código.</p>
+      <div class="grid-2">
+      <div class="card">
+        <div class="term"><span class="num">01</span>JOIN</div>
+        <p>Operación que combina filas de dos tablas relacionadas.</p>
+        <div class="analogy">Como cruzar dos listas por un campo común.</div>
+      </div>
+      <div class="card">
+        <div class="term"><span class="num">02</span>Problema N+1</div>
+        <p>Una consulta para la lista y una consulta extra por cada elemento.</p>
+        <div class="analogy">Como ir al almacén una vez por cada ingrediente en vez de una sola vez.</div>
+      </div>
+      <div class="card">
+        <div class="term"><span class="num">03</span>Carga ansiosa (eager loading)</div>
+        <p>Traer las relaciones en la misma consulta o en una consulta adicional controlada.</p>
+        <div class="analogy">Como pedir el paquete completo en una sola entrega.</div>
+      </div>
+      <div class="card">
+        <div class="term"><span class="num">04</span>selectinload</div>
+        <p>Estrategia de SQLAlchemy que carga la relación con una consulta eficiente.</p>
+        <div class="analogy">Como un camión que recoge todos los paquetes de una ruta.</div>
+      </div></div>
+</div></section>
+    <section class="slide"><div class="slide-inner">
+      <div class="kicker">Fundamentos</div>
+      <h2>Optimización de Consultas ORM y Problema N+1</h2>
       <p class="lead">El uso ingenuo de relaciones en ORMs puede desencadenar cientos de consultas repetitivas degradando drásticamente el rendimiento.</p>
       <div class="grid-3">
-        
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span style="color: var(--accent);">01. El Problema del N+1</span><span class="expand-hint">[+]</span></div>
-          <p>Ocurre cuando se consulta 1 lista de N elementos y luego el ORM emite N consultas individuales para traer sus hijos.</p>
-          <div class="card-details">Convierte una operación de milisegundos en segundos de latencia de red.</div>
-        </div>
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span style="color: var(--accent);">02. Carga Ansiosa (`selectinload` / `joinedload`)</span><span class="expand-hint">[+]</span></div>
-          <p>Estrategias de precarga que traen el objeto y sus relaciones en 1 o 2 consultas SQL optimizadas.</p>
-          <div class="card-details">`selectinload` usa `WHERE id IN (...)`; `joinedload` realiza un `LEFT OUTER JOIN`.</div>
-        </div>
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span style="color: var(--accent);">03. Filtros, Agregaciones y Paginación</span><span class="expand-hint">[+]</span></div>
-          <p>Uso de `select()`, `where()`, `group_by()`, `func.count()`, `limit()` y `offset()`.</p>
-          <div class="card-details">Sustituye el procesamiento en RAM de Python/PHP por el motor optimizado de SQL.</div>
-        </div>
+      <div class="card">
+        <div class="card-head"><h3>01. El Problema del N+1</h3></div>
+        <p>Ocurre cuando se consulta 1 lista de N elementos y luego el ORM emite N consultas individuales para traer sus hijos.</p>
+        <p class="theory-detail">Convierte una operación de milisegundos en segundos de latencia de red.</p>
       </div>
-      <div class="interactive-box">
-        <strong>Invariante de Datos:</strong> Toda operación de escritura debe preservar la integridad relacional y ejecutarse bajo garantías A.C.I.D.
+      <div class="card">
+        <div class="card-head"><h3>02. Carga Ansiosa (<code>selectinload</code> / <code>joinedload</code>)</h3></div>
+        <p>Estrategias de precarga que traen el objeto y sus relaciones en 1 o 2 consultas SQL optimizadas.</p>
+        <p class="theory-detail"><code>selectinload</code> usa <code>WHERE id IN (...)</code>; <code>joinedload</code> realiza un <code>LEFT OUTER JOIN</code>.</p>
       </div>
-    </section>
-
-    <section class="slide">
-      <h2>Arquitectura de Persistencia y Seguridad: Estrategias de Prefetching en Memoria</h2>
+      <div class="card">
+        <div class="card-head"><h3>03. Filtros, Agregaciones y Paginación</h3></div>
+        <p>Uso de <code>select()</code>, <code>where()</code>, <code>group_by()</code>, <code>func.count()</code>, <code>limit()</code> y <code>offset()</code>.</p>
+        <p class="theory-detail">Sustituye el procesamiento en RAM de Python/PHP por el motor optimizado de SQL.</p>
+      </div></div>
+</div></section>
+    <section class="slide"><div class="slide-inner">
+      <div class="kicker">Cómo funciona por dentro</div>
+      <h2>Estrategias de Prefetching en Memoria</h2>
       <p class="lead">Comparativa de rendimiento en consultas relacionales:</p>
       <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h3>Diferencia entre Joined vs Selectin</h3></div>
+        <p><code>joinedload</code> es ideal para relaciones 1:1 o M:1; <code>selectinload</code> es óptimo para relaciones 1:N y N:M.</p>
+        <div class="small" style="margin-top:7px; border-top:1px dashed var(--border); padding-top:7px;">Evita la multiplicación cartesiana de filas en arreglos grandes.</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Paginación Eficiente (<code>offset</code> / <code>limit</code>)</h3></div>
+        <p>Obligatoria en colecciones masivas para no cargar cientos de miles de registros en RAM.</p>
+        <div class="small" style="margin-top:7px; border-top:1px dashed var(--border); padding-top:7px;">Reduce la huella de memoria del proceso del servidor.</div>
+      </div></div>
+</div></section>
+    <section class="slide"><div class="slide-inner">
+      <div class="kicker green">Código en contexto</div>
+      <h2>Así se ve en el laboratorio y en tu proyecto</h2>
+      <p class="lead">Extractos reales, no aplicaciones completas. El proyecto usa <code>Tablero</code> como ejemplo; adapta los nombres a tu dominio.</p>
+      <div class="code-grid">
         
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span style="color: var(--accent-silver);">Diferencia entre Joined vs Selectin</span><span class="expand-hint">[+]</span></div>
-          <p>`joinedload` es ideal para relaciones 1:1 o M:1; `selectinload` es óptimo para relaciones 1:N y N:M.</p>
-          <div class="card-details">Evita la multiplicación cartesiana de filas en arreglos grandes.</div>
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="pill lab">EN EL LABORATORIO</span>
+            <code>app.py</code>
+          </div>
+          <pre class="code-panel"><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">select</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.orm</span><span class="w"> </span><span class="kn">import</span> <span class="n">selectinload</span>
+
+<span class="n">autores</span> <span class="o">=</span> <span class="n">sesion</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+    <span class="n">select</span><span class="p">(</span><span class="n">Autor</span><span class="p">)</span><span class="o">.</span><span class="n">options</span><span class="p">(</span><span class="n">selectinload</span><span class="p">(</span><span class="n">Autor</span><span class="o">.</span><span class="n">libros</span><span class="p">))</span>
+<span class="p">)</span><span class="o">.</span><span class="n">scalars</span><span class="p">()</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+
+<span class="k">return</span> <span class="p">{</span><span class="s2">"autores"</span><span class="p">:</span> <span class="p">[</span>
+    <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">a</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="s2">"nombre"</span><span class="p">:</span> <span class="n">a</span><span class="o">.</span><span class="n">nombre</span><span class="p">,</span> <span class="s2">"libros"</span><span class="p">:</span> <span class="p">[</span><span class="n">l</span><span class="o">.</span><span class="n">titulo</span> <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="n">a</span><span class="o">.</span><span class="n">libros</span><span class="p">]}</span>
+    <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">autores</span>
+<span class="p">]}</span>
+</pre>
+          <div class="code-watch"><ul><li><code>selectinload</code> evita una consulta por cada autor.</li><li>El resultado es el mismo; cambia cuántas consultas haces.</li></ul></div>
         </div>
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span style="color: var(--accent-silver);">Paginación Eficiente (`offset` / `limit`)</span><span class="expand-hint">[+]</span></div>
-          <p>Obligatoria en colecciones masivas para no cargar cientos de miles de registros en RAM.</p>
-          <div class="card-details">Reduce la huella de memoria del proceso del servidor.</div>
+        
+        <div class="code-card">
+          <div class="code-card-head">
+            <span class="pill proj">EN TU PROYECTO</span>
+            <code>src/repositories/tablero_repo.py</code>
+          </div>
+          <pre class="code-panel"><span class="n">consulta</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">Tablero</span><span class="p">)</span><span class="o">.</span><span class="n">options</span><span class="p">(</span><span class="n">selectinload</span><span class="p">(</span><span class="n">Tablero</span><span class="o">.</span><span class="n">tareas</span><span class="p">))</span>
+<span class="n">tableros</span> <span class="o">=</span> <span class="p">(</span><span class="k">await</span> <span class="n">sesion</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">consulta</span><span class="p">))</span><span class="o">.</span><span class="n">scalars</span><span class="p">()</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+<span class="k">return</span> <span class="p">[</span>
+    <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">t</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="s2">"nombre"</span><span class="p">:</span> <span class="n">t</span><span class="o">.</span><span class="n">nombre</span><span class="p">,</span> <span class="s2">"tareas"</span><span class="p">:</span> <span class="p">[</span><span class="n">x</span><span class="o">.</span><span class="n">titulo</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">t</span><span class="o">.</span><span class="n">tareas</span><span class="p">]}</span>
+    <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tableros</span>
+<span class="p">]</span>
+</pre>
+          <div class="code-watch"><ul><li>El proyecto carga las tareas del tablero en una consulta adicional.</li><li>Así el listado no dispara el problema N+1.</li></ul></div>
         </div>
       </div>
-    </section>
-
-    <section class="slide">
+      <div class="callout blue"><strong>Qué cambia:</strong> La carga ansiosa es una optimización que se nota cuando hay muchos registros.</div>
+    </div></section>
+    <section class="slide"><div class="slide-inner">
+      <div class="kicker red">Errores comunes</div>
       <h2>Antipatrones en Consultas ORM</h2>
-      <p class="lead">Puntos críticos de falla y vulnerabilidades de seguridad a prevenir en la implementación y auditar en la IA:</p>
-      <div class="card" style="padding: 24px;">
-        <ul style="padding-left: 20px; line-height: 2;">
-          <li><strong>Iterar sobre una colección de objetos sin usar `selectinload`, disparando el problema N+1.</strong></li><li><strong>Cargar colecciones enteras con `.all()` sin paginar en endpoints públicos.</strong></li><li><strong>Realizar filtrado de listas en memoria con Python (`[x for x in res if x.activo]`) en lugar de usar cláusulas `where()` en SQL.</strong></li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="slide">
-      <h2>Dinámica del Laboratorio y Protocolo de Entrega</h2>
+      <p class="lead">Estos son los puntos de falla que la verificación de hoy está diseñada para detectar.</p>
       <div class="grid-2">
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span>Estructura de la Clase (60 min)</span><span class="expand-hint">[+]</span></div>
-          <ul>
-            <li><strong>00–20 min:</strong> Fundamento teórico y arquitectura de datos.</li>
-            <li><strong>20–35 min:</strong> Fase 1: El Artesano (Código manual sin IA).</li>
-            <li><strong>35–45 min:</strong> Fase 2: El Científico (Prompt C-R-E-O).</li>
-            <li><strong>45–55 min:</strong> Fase 3: El Auditor (Test Harness de DB/OWASP).</li>
-            <li><strong>55–60 min:</strong> Sincronización y commit en GitHub.</li>
-          </ul>
-          <div class="card-details">Verifica que las migraciones y pruebas SQL pass al 100% antes de subir tu bitácora.</div>
+        <div class="card" style="border-left:4px solid var(--red);">
+          <h3>Antipatrones que debes evitar</h3>
+          <ul class="clean"><li>Iterar sobre una colección de objetos sin usar <code>selectinload</code>, disparando el problema N+1.</li><li>Cargar colecciones enteras con <code>.all()</code> sin paginar en endpoints públicos.</li><li>Realizar filtrado de listas en memoria con Python (<code>[x for x in res if x.activo]</code>) en lugar de usar cláusulas <code>where()</code> en SQL.</li></ul>
         </div>
-        <div class="card" onclick="toggleCard(this)">
-          <div class="card-header"><span>Evidencia Evaluada</span><span class="expand-hint">[+]</span></div>
-          <p>Tu archivo <code>auditorias/auditoria_sesion25.md</code> debe contener la matriz C-R-E-O y el reporte crítico.</p>
-          <div class="card-details">La entrega de la Sesión 30 concluye formalmente el Hito 3 del Proyecto Integrador.</div>
+        <div class="card">
+          <h3>Cómo lo comprueba el cuaderno</h3>
+          <ul class="clean"><li>Los autores llegan con sus libros <code>HTTP 200</code></li><li>Un autor concreto trae sus libros <code>HTTP 200</code></li><li>El listado de libros sigue disponible <code>HTTP 200</code></li><li>Se usa carga ansiosa</li></ul>
+          <div class="small" style="margin-top:8px;">No se evalúa cómo escribes el código: se evalúa el comportamiento que el cliente observa.</div>
         </div>
       </div>
-      <div class="interactive-box">
-        <strong>Docente Titular:</strong> MCC. Iván Márquez Larios (<code>ijmarquezl</code>) &bull; TecNM Cancún
-      </div>
-    </section>
-  </main>
+</div></section>
+    <section class="slide"><div class="slide-inner">
+      <div class="kicker green">El reto de hoy: resultado final</div>
+      <h2>Tu consulta ansiosa se verá así</h2>
+      <div class="layout-result">
+        <div class="terminal"><div class="terminal-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="terminal-title">así se verá el resultado</span></div>
+          <pre class="code">GET /api/autores
+HTTP/1.1 200 OK
+{&quot;autores&quot;:[
+  {&quot;id&quot;:1,&quot;nombre&quot;:&quot;Gabriel García Márquez&quot;,
+   &quot;libros&quot;:[{&quot;id&quot;:1,&quot;titulo&quot;:&quot;Cien años de soledad&quot;}]},
+  {&quot;id&quot;:2,&quot;nombre&quot;:&quot;Julio Cortázar&quot;,
+   &quot;libros&quot;:[{&quot;id&quot;:2,&quot;titulo&quot;:&quot;Rayuela&quot;}]}
+]}
 
+GET /api/autores/1
+HTTP/1.1 200 OK
+{&quot;id&quot;:1,&quot;nombre&quot;:&quot;Gabriel García Márquez&quot;,
+ &quot;libros&quot;:[{&quot;id&quot;:1,&quot;titulo&quot;:&quot;Cien años de soledad&quot;}]}</pre>
+        </div>
+        <div class="criteria-card">
+          <h3>Lo que debe cumplirse</h3>
+          <ul><li>Siembra exactamente: Gabriel García Márquez → «Cien años de soledad»; Julio Cortázar → «Rayuela».</li><li>GET /api/autores devuelve todos los autores con sus libros anidados.</li><li>GET /api/autores/{id} devuelve un autor con sus libros.</li><li>La consulta usa selectinload o joinedload.</li><li>La respuesta no incluye autores sin sus libros cuando existen.</li><li>El listado de libros sigue disponible en /api/libros.</li></ul>
+          <div class="callout green" style="margin-top:10px;"><strong>3 casos + 1 comprobación</strong> en el verificador. Sin pasos intermedios: tú decides la estructura.</div>
+          <div class="small" style="margin-top:8px;">El resultado es el mismo; la diferencia es cuántas consultas hiciste para lograrlo.</div>
+        </div>
+      </div>
+      <div class="buttons">
+      <a class="btn primary" href="https://colab.research.google.com/github/ijmarquezl/tecnm-desarrollo-web/blob/main/laboratorios/sesion25/sesion25_laboratorio.ipynb" target="_blank" rel="noopener">Abrir el cuaderno en Colab &rarr;</a>
+      <a class="btn" href="https://ijmarquezl.github.io/tecnm-desarrollo-web/presentaciones/sesion25.html" target="_blank" rel="noopener">Ver esta presentación en línea</a>
+      <a class="btn" href="https://github.com/ijmarquezl/tecnm-desarrollo-web" target="_blank" rel="noopener">Repositorio del curso</a>
+    </div>
+</div></section>
+  </main>
   <footer>
-    <div class="progress" id="slideIndicator">SLIDE 1 / 5</div>
+    <div class="progress" id="slideIndicator">SLIDE 1 / 1</div>
     <div class="controls">
       <button id="prevBtn" onclick="prevSlide()" disabled>&larr; Anterior</button>
       <button id="nextBtn" onclick="nextSlide()">Siguiente &rarr;</button>
     </div>
   </footer>
-
   <script>
-    let currentSlide = 0;
-    const slides = document.querySelectorAll('.slide');
-    const indicator = document.getElementById('slideIndicator');
-    const prevBtn = document.getElementById('prevBtn');
-    const nextBtn = document.getElementById('nextBtn');
-    function updateSlides() {
-      slides.forEach((slide, index) => slide.classList.toggle('active', index === currentSlide));
-      indicator.textContent = `SLIDE ${currentSlide + 1} / ${slides.length}`;
-      prevBtn.disabled = currentSlide === 0;
-      nextBtn.disabled = currentSlide === slides.length - 1;
-    }
-    function nextSlide() { if (currentSlide < slides.length - 1) { currentSlide++; updateSlides(); } }
-    function prevSlide() { if (currentSlide > 0) { currentSlide--; updateSlides(); } }
-    function toggleCard(card) {
-      card.classList.toggle('expanded');
-      const hint = card.querySelector('.expand-hint');
-      if (hint) hint.textContent = card.classList.contains('expanded') ? '[-]' : '[+]';
-    }
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight' || e.key === ' ') nextSlide();
-      if (e.key === 'ArrowLeft') prevSlide();
-    });
-  </script>
+let currentSlide = 0;
+const slides = document.querySelectorAll('.slide');
+const indicator = document.getElementById('slideIndicator');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+
+function updateSlides() {
+  slides.forEach((slide, index) => slide.classList.toggle('active', index === currentSlide));
+  indicator.textContent = `SLIDE ${currentSlide + 1} / ${slides.length}`;
+  prevBtn.disabled = currentSlide === 0;
+  nextBtn.disabled = currentSlide === slides.length - 1;
+  if (location.hash !== `#${currentSlide + 1}`) {
+    history.replaceState(null, '', `#${currentSlide + 1}`);
+  }
+}
+function nextSlide() { if (currentSlide < slides.length - 1) { currentSlide++; updateSlides(); } }
+function prevSlide() { if (currentSlide > 0) { currentSlide--; updateSlides(); } }
+function toggleCard(card) {
+  card.classList.toggle('expanded');
+  const hint = card.querySelector('.expand-hint');
+  if (hint) hint.textContent = card.classList.contains('expanded') ? '[-]' : '[+]';
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+  if (e.key === 'Home') { currentSlide = 0; updateSlides(); }
+  if (e.key === 'End') { currentSlide = slides.length - 1; updateSlides(); }
+});
+const inicial = parseInt(location.hash.replace('#', ''), 10);
+if (!Number.isNaN(inicial) && inicial >= 1 && inicial <= slides.length) currentSlide = inicial - 1;
+updateSlides();
+</script>
 </body>
 </html>
