@@ -23,14 +23,16 @@
 
 ## Hito 2 · Capas y seguridad
 
-**Fecha:** [DD/MM/AAAA]  
+**Fecha:** 04/12/2026  
 **Tag:** `v0.2-hito2`
 
-- **Qué construí:** [resumen]
-- **Decisión de diseño:** [ ]
-- **Alternativa descartada:** [ ]
-- **Trade-off aceptado:** [ ]
-- **Qué falta para el Hito 3:** [ ]
+- **Qué construí:** la API del Hito 1 separada en capas (`routers/` → `services/` → `repositories/`, con `schemas/`, `models/` y `core/`), registro con bcrypt, login con JWT (`sub`, `rol`, `iat`, `exp`), roles `user`/`admin` y diez pruebas nuevas. Las ocho del Hito 1 siguen en verde usando un cliente autenticado.
+- **Cómo separé las capas:** el router solo recibe HTTP, valida el DTO y llama al servicio. El servicio aplica las reglas (pertenencia, total acumulado, 403). El repositorio solo guarda y recupera entidades y **no importa FastAPI**. Las excepciones de dominio (`core/excepciones.py`) tampoco dependen de FastAPI; `core/manejadores.py` las traduce al sobre de error.
+- **Dónde vive la seguridad:** `core/seguridad.py` (hash bcrypt, emisión y validación del JWT) y `core/dependencias.py` (`get_usuario_actual`). Sin token, con token alterado o firmado con otra clave → **401** con `WWW-Authenticate: Bearer`; recurso de otra persona → **403** (`services/permisos.py`).
+- **Qué dependencia inyecté y por qué:** los tres repositorios (`get_repo_usuarios`, `get_repo_categorias`, `get_repo_gastos`) y los servicios se reciben con `Depends`. En las pruebas se cambian por repositorios nuevos con `app.dependency_overrides`, así cada prueba arranca limpia sin tocar los endpoints. En el Hito 3 se cambiará la implementación en memoria por SQLAlchemy sin modificar los routers.
+- **Alternativa descartada:** `OAuth2PasswordBearer` con formulario `application/x-www-form-urlencoded`; preferí `HTTPBearer` y un login JSON porque coincide con el contrato de la guía (`{"usuario","password"}`) y es más simple de consumir desde la SPA.
+- **Trade-off aceptado:** si no se define `SECRET_KEY`, se genera una clave aleatoria al arrancar; evita tener un secreto en el código, pero los tokens dejan de valer al reiniciar el servidor en desarrollo. En el login se verifica contra un hash de relleno cuando el usuario no existe, para no revelar qué usuarios están registrados por diferencia de tiempo.
+- **Qué falta para el Hito 3:** base de datos con SQLAlchemy y Alembic, transacción con rollback al crear/eliminar gastos, búsqueda parametrizada y CORS con lista blanca.
 
 ---
 
@@ -65,6 +67,6 @@
 | Hito | Consulta | Qué acepté | Qué corregí |
 | :--- | :--- | :--- | :--- |
 | 1 | Asistente de IA: estructura del sobre de error y validación de fecha no futura con Pydantic v2 | Manejadores de excepción y `field_validator` | Convertir los errores de Pydantic a `{campo, mensaje}` porque `exc.errors()` puede traer objetos no serializables |
-| 2 | [ ] | [ ] | [ ] |
+| 2 | Asistente de IA: estructura de capas con `Depends` y validación de JWT con PyJWT | Separación router/servicio/repositorio y `dependency_overrides` en pruebas | Cambié `HTTPBearer(auto_error=True)` por `auto_error=False` para responder 401 (y no 403) cuando falta el token, y agregué el hash de relleno en el login |
 | 3 | [ ] | [ ] | [ ] |
 | 4 | [ ] | [ ] | [ ] |

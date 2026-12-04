@@ -20,13 +20,15 @@ reporte mensual sencillo sin usar hojas de cálculo.
 - **Entidad principal:** `Categoria` (`id`, `nombre`, `total`, `usuario_id`)
 - **Entidad secundaria:** `Gasto` (`id`, `categoria_id`, `monto`, `fecha`, `descripcion`)
 - **Reglas:** `monto > 0`; la fecha no puede ser futura; el total del mes se calcula en la consulta.
-- **Usuario:** en el Hito 1 se usa un usuario fijo (`usuario_id = 1`).
+- **Usuario:** registro, login con JWT y rol `user`/`admin`. Cada quien ve solo lo suyo; el admin ve todo.
 - **Fuera de alcance:** presupuestos, ingresos, varias monedas, gráficas, exportar a Excel, subir tickets.
 
 ## 3. Stack
 
 - **Backend:** FastAPI + Pydantic v2
-- **Almacenamiento:** en memoria (Hito 1)
+- **Arquitectura:** router → servicio → repositorio con inyección de dependencias (`Depends`)
+- **Seguridad:** bcrypt para contraseñas, JWT HS256 con expiración (PyJWT)
+- **Almacenamiento:** repositorios en memoria (Hito 2)
 - **Frontend:** HTML, CSS y JavaScript vanilla (Hito 4)
 - **Pruebas:** pytest + httpx (`TestClient`)
 
@@ -41,6 +43,19 @@ python -m venv .venv
 source .venv/bin/activate        # En Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
+
+### Variables de entorno
+
+Copia `.env.example` a `.env` y completa:
+
+```env
+SECRET_KEY=cambia-esta-clave
+JWT_MINUTOS=30
+ADMIN_USUARIO=admin
+ADMIN_PASSWORD=cambia-esta-contrasena
+```
+
+Si defines `ADMIN_USUARIO` y `ADMIN_PASSWORD`, al arrancar se crea ese administrador.
 
 ### Servidor
 
@@ -58,15 +73,31 @@ pytest -q
 
 ## 5. Endpoints
 
-| Método | Ruta | Qué hace | Respuesta |
-| :--- | :--- | :--- | :--- |
-| GET | `/health` | Estado del servicio | 200 `{"status":"ok"}` |
-| GET | `/api/categorias` | Lista las categorías del usuario | 200 `{"categorias":[...]}` |
-| POST | `/api/categorias` | Crea una categoría | 201 / 422 |
-| GET | `/api/categorias/{id}/gastos?mes=AAAA-MM` | Lista los gastos y su total | 200 / 404 / 422 |
-| POST | `/api/categorias/{id}/gastos` | Registra un gasto | 201 / 404 / 422 |
-| GET | `/api/gastos/{id}` | Consulta un gasto | 200 / 404 |
-| DELETE | `/api/gastos/{id}` | Elimina un gasto | 204 / 404 |
+| Método | Ruta | Qué hace | Auth | Respuesta |
+| :--- | :--- | :--- | :---: | :--- |
+| POST | `/api/registro` | Crea un usuario (rol `user`) | No | 201 / 409 / 422 |
+| POST | `/api/token` | Login, devuelve JWT | No | 200 / 401 |
+| GET | `/api/categorias` | Lista las mías; admin ve todas | Sí | 200 / 401 |
+| POST | `/api/categorias` | Crea una categoría | Sí | 201 / 401 / 422 |
+| GET | `/api/categorias/{id}/gastos?mes=AAAA-MM` | Lista los gastos y su total | Sí | 200 / 401 / 403 / 404 / 422 |
+| POST | `/api/categorias/{id}/gastos` | Registra un gasto | Sí | 201 / 401 / 403 / 404 / 422 |
+| GET | `/api/gastos/{id}` | Consulta un gasto | Sí | 200 / 401 / 403 / 404 |
+| DELETE | `/api/gastos/{id}` | Elimina un gasto (dueño o admin) | Sí | 204 / 401 / 403 / 404 |
+| GET | `/health` | Estado del servicio | No | 200 `{"status":"ok"}` |
+
+Las rutas con Auth requieren `Authorization: Bearer <access_token>`. En Swagger usa el botón **Authorize**.
+
+### Autenticación
+
+```http
+POST /api/registro
+{"usuario": "ana", "password": "secreta123"}
+→ 201 {"id": 1, "usuario": "ana", "rol": "user"}
+
+POST /api/token
+{"usuario": "ana", "password": "secreta123"}
+→ 200 {"access_token": "eyJhbGciOi...", "token_type": "bearer", "rol": "user"}
+```
 
 ### Ejemplo
 
@@ -102,24 +133,23 @@ Todos los errores usan la misma forma:
            "detalles": [{"campo": "monto", "mensaje": "Input should be greater than 0"}]}}
 ```
 
-Códigos: `validacion` (422), `no_encontrado` (404), `metodo_no_permitido` (405).
+Códigos: `no_autenticado` (401), `prohibido` (403), `no_encontrado` (404), `metodo_no_permitido` (405), `conflicto` (409), `validacion` (422).
 
 ## 6. Demo (3 minutos)
 
-1. Abrir `/docs`.
-2. `POST /api/categorias` con `{"nombre":"Comida"}`.
-3. `POST /api/categorias/1/gastos` con un gasto.
-4. `GET /api/categorias/1/gastos?mes=AAAA-MM`.
-5. `DELETE /api/gastos/1` y luego `GET /api/gastos/1` → 404.
-6. `POST /api/categorias` con `{}` → 422 con el sobre de error.
-7. `pytest -q` → 8 pruebas en verde.
+1. Registrarse e iniciar sesión; mostrar el token.
+2. Crear una categoría y un gasto con el token.
+3. Quitar el token → 401.
+4. Con otro usuario, intentar eliminar el gasto → 403.
+5. Entrar como admin y listar todas las categorías.
+6. `pytest -q` → 18 pruebas en verde (Hito 1 + Hito 2).
 
 ## 7. Hitos y etiquetas
 
 | Hito | Fecha | Tag | Estado |
 | :--- | :--- | :--- | :--- |
 | 1. Contrato y mock | Sesión 10 | `v0.1-hito1` | [x] |
-| 2. Capas y seguridad | Sesión 20 | `v0.2-hito2` | [ ] |
+| 2. Capas y seguridad | Sesión 20 | `v0.2-hito2` | [x] |
 | 3. Persistencia y OWASP | Sesión 30 | `v0.3-hito3` | [ ] |
 | 4. Producto | Sesión 40 | `v1.0-final` | [ ] |
 
