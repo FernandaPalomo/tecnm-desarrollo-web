@@ -1,11 +1,15 @@
 """Manejadores que convierten cualquier error en el sobre uniforme {"error": {...}}."""
 
+import logging
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from src.core.excepciones import ErrorAPI
+
+logger = logging.getLogger("misfinanzas")
 
 CODIGOS_HTTP = {
     400: "solicitud_invalida",
@@ -46,3 +50,10 @@ def registrar_manejadores(app: FastAPI) -> None:
         mensaje = exc.detail if isinstance(exc.detail, str) else "Error en la solicitud"
         return JSONResponse(status_code=exc.status_code, content=sobre(codigo, mensaje),
                             headers=getattr(exc, "headers", None))
+
+    @app.exception_handler(Exception)
+    async def manejar_inesperado(request: Request, exc: Exception):
+        # La traza se queda en el log del servidor; el cliente nunca ve detalles internos.
+        logger.exception("Error no controlado en %s %s", request.method, request.url.path)
+        return JSONResponse(status_code=500,
+                            content=sobre("error_interno", "Ocurrió un error inesperado. Intenta de nuevo."))

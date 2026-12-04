@@ -38,14 +38,18 @@
 
 ## Hito 3 · Persistencia y OWASP
 
-**Fecha:** [DD/MM/AAAA]  
+**Fecha:** 04/12/2026  
 **Tag:** `v0.3-hito3`
 
-- **Qué construí:** [resumen]
-- **Decisión de diseño:** [esquema, transacción, migración]
-- **Alternativa descartada:** [ ]
-- **Trade-off aceptado:** [ ]
-- **Qué falta para el Hito 4:** [ ]
+- **Qué construí:** la misma API ahora guarda en SQLite con SQLAlchemy 2.x. Los repositorios en memoria se cambiaron por `repositories/sql.py` sin modificar los routers (solo cambió `core/dependencias.py`). Migración Alembic `0001`, seed (`python -m src.seed`), búsqueda `GET /api/categorias/buscar`, CORS con lista blanca, manejador 500 sin trazas y doce pruebas nuevas (más una de migración).
+- **Esquema elegido:** `usuarios` (con `UNIQUE(usuario)` y `CHECK rol`), `categorias` (FK a `usuarios`, columna `total`) y `gastos` (FK a `categorias` con `ON DELETE CASCADE`, `CHECK monto > 0`, índice `(categoria_id, fecha)` para el filtro por mes). En SQLite se activa `PRAGMA foreign_keys=ON` en cada conexión para que las FK se respeten.
+- **Operación transaccional y por qué:** registrar un gasto = insertar en `gastos` + sumar a `categorias.total`; eliminarlo = borrar + restar. Si el total quedara desfasado, el reporte de la categoría mentiría. Ambas partes van dentro de `transaccion(db)` (`core/database.py`): `commit` si todo sale bien, `rollback` si algo falla. Los repositorios solo hacen `flush`; la decisión de confirmar es del servicio. La prueba 11 simula una falla al actualizar el total y comprueba que el gasto no queda insertado ni borrado.
+- **Cómo se protege la búsqueda:** el texto se pasa como parámetro enlazado (`LIKE ?`) mediante el ORM; nunca se concatena en SQL. Además se escapan `%` y `_` para que no funcionen como comodines y el resultado se limita al dueño (el admin ve todo). `' OR '1'='1` devuelve `{"categorias": []}`.
+- **CORS:** `CORSMiddleware` con la lista de `CORS_ORIGENES` (se descarta `*` aunque alguien lo ponga), solo métodos `GET/POST/DELETE/OPTIONS` y cabeceras `Authorization`/`Content-Type`.
+- **Migración:** las pruebas crean cada base temporal con `alembic upgrade head` (no con `create_all`), así la migración se prueba en cada ejecución; `test_migraciones.py` comprueba también `downgrade base`.
+- **Alternativa descartada:** calcular el total de la categoría siempre con `SUM` y no guardarlo. Es más simple, pero la guía pide una operación compuesta con transacción; el total del **mes** sí se calcula con `SUM` en la consulta, y el total **acumulado** se guarda para no recorrer todos los gastos al listar categorías.
+- **Trade-off aceptado:** `Numeric(12,2)` con `asdecimal=False` devuelve `float`; en SQLite se guarda como REAL. Es suficiente para montos personales y mantiene el contrato JSON del Hito 1, a cambio de no usar `Decimal` exacto.
+- **Qué falta para el Hito 4:** SPA en HTML/CSS/JS (login, lista, formulario, eliminar), servir el frontend desde FastAPI, Dockerfile y prueba E2E del flujo completo.
 
 ---
 
@@ -68,5 +72,5 @@
 | :--- | :--- | :--- | :--- |
 | 1 | Asistente de IA: estructura del sobre de error y validación de fecha no futura con Pydantic v2 | Manejadores de excepción y `field_validator` | Convertir los errores de Pydantic a `{campo, mensaje}` porque `exc.errors()` puede traer objetos no serializables |
 | 2 | Asistente de IA: estructura de capas con `Depends` y validación de JWT con PyJWT | Separación router/servicio/repositorio y `dependency_overrides` en pruebas | Cambié `HTTPBearer(auto_error=True)` por `auto_error=False` para responder 401 (y no 403) cuando falta el token, y agregué el hash de relleno en el login |
-| 3 | [ ] | [ ] | [ ] |
+| 3 | Asistente de IA: transacción con SQLAlchemy, configuración de Alembic para pruebas y prueba de rollback con `monkeypatch` | Context manager `transaccion`, `env.py` que lee la URL de la configuración y bases temporales por prueba | Usar fechas por rango (`>=` inicio y `<` fin de mes) en lugar de `strftime`, que solo existe en SQLite; escapar `%` y `_` en la búsqueda |
 | 4 | [ ] | [ ] | [ ] |

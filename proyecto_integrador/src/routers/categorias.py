@@ -21,6 +21,16 @@ def listar_categorias(usuario=Depends(get_usuario_actual),
     return {"categorias": servicio.listar(usuario)}
 
 
+@router.get("/buscar", response_model=ListaCategorias, tags=["categorías"],
+            summary="Busca mis categorías por nombre (consulta parametrizada)", responses=ERR_422)
+def buscar_categorias(
+    texto: str = Query(min_length=1, max_length=50, examples=["com"]),
+    usuario=Depends(get_usuario_actual),
+    servicio: CategoriaServicio = Depends(get_categoria_servicio),
+):
+    return {"categorias": servicio.buscar(texto, usuario)}
+
+
 @router.post("", response_model=CategoriaSalida, status_code=status.HTTP_201_CREATED,
              tags=["categorías"], summary="Crea una categoría", responses=ERR_422)
 def crear_categoria(datos: CategoriaEntrada, usuario=Depends(get_usuario_actual),

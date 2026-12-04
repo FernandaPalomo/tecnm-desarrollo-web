@@ -28,7 +28,9 @@ reporte mensual sencillo sin usar hojas de cálculo.
 - **Backend:** FastAPI + Pydantic v2
 - **Arquitectura:** router → servicio → repositorio con inyección de dependencias (`Depends`)
 - **Seguridad:** bcrypt para contraseñas, JWT HS256 con expiración (PyJWT)
-- **Almacenamiento:** repositorios en memoria (Hito 2)
+- **Base de datos:** SQLite (`sqlite:///proyecto.db`) con SQLAlchemy 2.x
+- **Migraciones:** Alembic (`migrations/versions/0001_esquema_inicial.py`)
+- **OWASP:** consultas parametrizadas, CORS con lista blanca, errores sin trazas, secretos en `.env`
 - **Frontend:** HTML, CSS y JavaScript vanilla (Hito 4)
 - **Pruebas:** pytest + httpx (`TestClient`)
 
@@ -49,13 +51,22 @@ pip install -r requirements.txt
 Copia `.env.example` a `.env` y completa:
 
 ```env
+DATABASE_URL=sqlite:///proyecto.db
 SECRET_KEY=cambia-esta-clave
 JWT_MINUTOS=30
+CORS_ORIGENES=http://127.0.0.1:8000,http://localhost:8000,https://app.ejemplo.com
 ADMIN_USUARIO=admin
 ADMIN_PASSWORD=cambia-esta-contrasena
+DEMO_PASSWORD=cambia-esta-contrasena
 ```
 
-Si defines `ADMIN_USUARIO` y `ADMIN_PASSWORD`, al arrancar se crea ese administrador.
+### Base de datos
+
+```bash
+alembic upgrade head      # crea las tablas usuarios, categorias y gastos
+python -m src.seed        # crea el admin y el usuario "demo" con 3 categorías y 5 gastos
+alembic downgrade base    # (opcional) revierte el esquema
+```
 
 ### Servidor
 
@@ -83,6 +94,7 @@ pytest -q
 | POST | `/api/categorias/{id}/gastos` | Registra un gasto | Sí | 201 / 401 / 403 / 404 / 422 |
 | GET | `/api/gastos/{id}` | Consulta un gasto | Sí | 200 / 401 / 403 / 404 |
 | DELETE | `/api/gastos/{id}` | Elimina un gasto (dueño o admin) | Sí | 204 / 401 / 403 / 404 |
+| GET | `/api/categorias/buscar?texto=` | Busca mis categorías por nombre | Sí | 200 / 401 / 422 |
 | GET | `/health` | Estado del servicio | No | 200 `{"status":"ok"}` |
 
 Las rutas con Auth requieren `Authorization: Bearer <access_token>`. En Swagger usa el botón **Authorize**.
@@ -133,16 +145,27 @@ Todos los errores usan la misma forma:
            "detalles": [{"campo": "monto", "mensaje": "Input should be greater than 0"}]}}
 ```
 
-Códigos: `no_autenticado` (401), `prohibido` (403), `no_encontrado` (404), `metodo_no_permitido` (405), `conflicto` (409), `validacion` (422).
+Códigos: `no_autenticado` (401), `prohibido` (403), `no_encontrado` (404), `metodo_no_permitido` (405), `conflicto` (409), `validacion` (422), `error_interno` (500, sin trazas).
+
+### Esquema
+
+```text
+usuarios   (id PK, usuario UNIQUE, password_hash, rol CHECK user|admin)
+categorias (id PK, nombre, total NUMERIC(12,2), usuario_id FK → usuarios.id)
+gastos     (id PK, categoria_id FK → categorias.id, monto NUMERIC(12,2) CHECK > 0, fecha, descripcion)
+```
+
+Registrar o eliminar un gasto y actualizar `categorias.total` ocurre en **una sola transacción**: si la segunda parte falla se hace rollback de todo.
 
 ## 6. Demo (3 minutos)
 
-1. Registrarse e iniciar sesión; mostrar el token.
-2. Crear una categoría y un gasto con el token.
-3. Quitar el token → 401.
-4. Con otro usuario, intentar eliminar el gasto → 403.
-5. Entrar como admin y listar todas las categorías.
-6. `pytest -q` → 18 pruebas en verde (Hito 1 + Hito 2).
+1. `alembic upgrade head` y `python -m src.seed`.
+2. Iniciar sesión como `demo`, crear una categoría y reiniciar el servidor.
+3. Listar y comprobar que el dato sigue.
+4. `GET /api/categorias/buscar?texto=com` y luego `?texto=' OR '1'='1` → lista vacía.
+5. Mostrar el rollback (`tests/test_hito3.py::test_11`).
+6. Preflight CORS desde `https://app.ejemplo.com` (permitido) y desde otro origen (rechazado).
+7. `pytest -q` → 31 pruebas en verde (8 + 10 + 12 + migración).
 
 ## 7. Hitos y etiquetas
 
@@ -150,7 +173,7 @@ Códigos: `no_autenticado` (401), `prohibido` (403), `no_encontrado` (404), `met
 | :--- | :--- | :--- | :--- |
 | 1. Contrato y mock | Sesión 10 | `v0.1-hito1` | [x] |
 | 2. Capas y seguridad | Sesión 20 | `v0.2-hito2` | [x] |
-| 3. Persistencia y OWASP | Sesión 30 | `v0.3-hito3` | [ ] |
+| 3. Persistencia y OWASP | Sesión 30 | `v0.3-hito3` | [x] |
 | 4. Producto | Sesión 40 | `v1.0-final` | [ ] |
 
 ## 8. Decisiones y evidencias

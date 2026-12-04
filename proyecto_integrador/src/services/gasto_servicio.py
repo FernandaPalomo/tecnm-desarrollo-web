@@ -1,27 +1,39 @@
-"""Reglas de negocio de los gastos: pertenencia, total del mes y total acumulado."""
+"""Reglas de negocio de los gastos.
 
+Operación compuesta y transaccional: registrar (o eliminar) un gasto y actualizar el
+total acumulado de su categoría. Si la segunda parte falla, la primera se revierte.
+"""
+
+from sqlalchemy.orm import Session
+
+from src.core.database import transaccion
 from src.core.excepciones import NoEncontrado
+from src.repositories.sql import CategoriaRepositorio, GastoRepositorio
 from src.schemas.gasto import GastoEntrada
 from src.services.categoria_servicio import CategoriaServicio
 from src.services.permisos import exigir_dueno_o_admin
 
 
 class GastoServicio:
-    def __init__(self, gastos, categorias) -> None:
+    def __init__(self, gastos: GastoRepositorio, categorias: CategoriaRepositorio, db: Session) -> None:
         self.gastos = gastos
         self.categorias = categorias
-        self.servicio_categorias = CategoriaServicio(categorias)
+        self.db = db
+        self.servicio_categorias = CategoriaServicio(categorias, db)
 
     def listar(self, categoria_id: int, mes: str | None, usuario) -> dict:
         self.servicio_categorias.obtener_autorizada(categoria_id, usuario)
-        gastos = self.gastos.listar(categoria_id, mes)
-        total = round(sum(g.monto for g in gastos), 2)
-        return {"gastos": gastos, "mes": mes, "total": total}
+        return {
+            "gastos": self.gastos.listar(categoria_id, mes),
+            "mes": mes,
+            "total": self.gastos.total(categoria_id, mes),
+        }
 
     def crear(self, categoria_id: int, datos: GastoEntrada, usuario):
         categoria = self.servicio_categorias.obtener_autorizada(categoria_id, usuario)
-        gasto = self.gastos.crear(categoria.id, datos.monto, datos.fecha, datos.descripcion)
-        self.categorias.ajustar_total(categoria, datos.monto)
+        with transaccion(self.db):
+            gasto = self.gastos.crear(categoria.id, datos.monto, datos.fecha, datos.descripcion)
+            self.categorias.ajustar_total(categoria, datos.monto)
         return gasto
 
     def _gasto_autorizado(self, gasto_id: int, usuario):
@@ -38,5 +50,7 @@ class GastoServicio:
 
     def eliminar(self, gasto_id: int, usuario) -> None:
         gasto, categoria = self._gasto_autorizado(gasto_id, usuario)
-        self.gastos.eliminar(gasto)
-        self.categorias.ajustar_total(categoria, -gasto.monto)
+        with transaccion(self.db):
+            monto = gasto.monto
+            self.gastos.eliminar(gasto)
+            self.categorias.ajustar_total(categoria, -monto)

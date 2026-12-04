@@ -1,35 +1,66 @@
 """Fixtures compartidas.
 
-Cada prueba recibe repositorios nuevos inyectados con app.dependency_overrides,
-así ninguna prueba depende del estado de otra.
+Cada prueba usa una base SQLite nueva en un archivo temporal, creada con la migración
+de Alembic (no con create_all). La API la recibe sustituyendo get_db con
+app.dependency_overrides, sin tocar los endpoints.
 """
 
-import pytest
-from fastapi.testclient import TestClient
+from pathlib import Path
+from types import SimpleNamespace
 
-from src.core import dependencias as deps
+import pytest
+from alembic import command
+from alembic.config import Config
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import sessionmaker
+
+from src.core.database import crear_engine, get_db
 from src.core.seguridad import hash_password
 from src.main import app
-from src.repositories.memoria import CategoriaRepositorio, GastoRepositorio, UsuarioRepositorio
+from src.models.orm import Usuario
 
+RAIZ = Path(__file__).resolve().parents[1]
 PASSWORD = "secreta123"
 
 
-@pytest.fixture
-def repos():
-    return {
-        "usuarios": UsuarioRepositorio(),
-        "categorias": CategoriaRepositorio(),
-        "gastos": GastoRepositorio(),
-    }
+def config_alembic(url: str) -> Config:
+    cfg = Config(str(RAIZ / "alembic.ini"))
+    cfg.set_main_option("script_location", str(RAIZ / "migrations"))
+    cfg.set_main_option("sqlalchemy.url", url)
+    cfg.attributes["sin_logging"] = True
+    return cfg
+
+
+def conectar(url: str) -> SimpleNamespace:
+    engine = crear_engine(url)
+    return SimpleNamespace(url=url, engine=engine,
+                           Sesion=sessionmaker(bind=engine, autoflush=False, expire_on_commit=False))
+
+
+def usar_bd(bd: SimpleNamespace) -> None:
+    def _get_db():
+        db = bd.Sesion()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = _get_db
 
 
 @pytest.fixture
-def cliente(repos):
+def bd(tmp_path):
+    url = f"sqlite:///{tmp_path / 'prueba.db'}"
+    command.upgrade(config_alembic(url), "head")
+    conexion = conectar(url)
+    yield conexion
+    conexion.engine.dispose()
+
+
+@pytest.fixture
+def cliente(bd):
     """Cliente sin autenticar."""
-    app.dependency_overrides[deps.get_repo_usuarios] = lambda: repos["usuarios"]
-    app.dependency_overrides[deps.get_repo_categorias] = lambda: repos["categorias"]
-    app.dependency_overrides[deps.get_repo_gastos] = lambda: repos["gastos"]
+    usar_bd(bd)
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
@@ -51,8 +82,10 @@ def client(cliente):
 
 
 @pytest.fixture
-def admin_headers(cliente, repos):
-    repos["usuarios"].crear("admin", hash_password("admin12345"), "admin")
+def admin_headers(cliente, bd):
+    with bd.Sesion() as db:
+        db.add(Usuario(usuario="admin", password_hash=hash_password("admin12345"), rol="admin"))
+        db.commit()
     r = cliente.post("/api/token", json={"usuario": "admin", "password": "admin12345"})
     assert r.status_code == 200
     assert r.json()["rol"] == "admin"

@@ -1,31 +1,15 @@
-"""MisFinanzas · API del Proyecto Integrador (Hito 2: capas y seguridad)."""
-
-from contextlib import asynccontextmanager
+"""MisFinanzas · API del Proyecto Integrador (Hito 3: persistencia y OWASP)."""
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from src.core.config import settings
-from src.core.dependencias import get_repo_usuarios
 from src.core.manejadores import registrar_manejadores
 from src.routers import auth, categorias, gastos, sistema
-from src.services.auth_servicio import AuthServicio
-from src.schemas.usuario import RegistroEntrada
-
-
-@asynccontextmanager
-async def ciclo_de_vida(_: FastAPI):
-    # Admin inicial opcional, definido por variables de entorno (nunca en el código).
-    if settings.admin_usuario and settings.admin_password:
-        servicio = AuthServicio(get_repo_usuarios())
-        if servicio.usuarios.obtener_por_nombre(settings.admin_usuario) is None:
-            datos = RegistroEntrada(usuario=settings.admin_usuario, password=settings.admin_password)
-            servicio.registrar(datos, rol="admin")
-    yield
-
 
 app = FastAPI(
     title="MisFinanzas API",
-    version="0.2.0",
+    version="0.3.0",
     description=(
         "Gestor de finanzas personales: cada persona organiza sus **gastos** dentro de "
         "**categorías** y consulta el total por mes.\n\n"
@@ -35,8 +19,17 @@ app = FastAPI(
         "Proyecto Integrador · Desarrollo de Aplicaciones Web (DAB-2201) · "
         "Fernanda de Jesus Pat Palomo (23531112)."
     ),
-    lifespan=ciclo_de_vida,
 )
+
+# CORS con lista blanca (CORS_ORIGENES); nunca "*".
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.lista_cors,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
 registrar_manejadores(app)
 
 app.include_router(sistema.router)

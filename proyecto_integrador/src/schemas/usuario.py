@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class RegistroEntrada(BaseModel):
@@ -7,6 +7,13 @@ class RegistroEntrada(BaseModel):
     usuario: str = Field(min_length=3, max_length=30, pattern=r"^[A-Za-z0-9_.-]+$", examples=["ana"])
     # bcrypt solo usa los primeros 72 bytes; 64 caracteres deja margen.
     password: str = Field(min_length=8, max_length=64, examples=["secreta123"])
+
+    @field_validator("password")
+    @classmethod
+    def maximo_72_bytes(cls, valor: str) -> str:
+        if len(valor.encode("utf-8")) > 72:
+            raise ValueError("la contraseña es demasiado larga")
+        return valor
 
 
 class LoginEntrada(BaseModel):
