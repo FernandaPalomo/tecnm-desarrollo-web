@@ -1,36 +1,41 @@
 # Propuesta del Proyecto Integrador
 
 **Curso:** Desarrollo de Aplicaciones Web (DAB-2201)  
-**Equipo:** [Nombre 1] y [Nombre 2]  
-**Dominio elegido:** [Tablero → Tarea | Espacio → Reserva | Categoría → Gasto]  
-**Repositorio:** [enlace]  
-**Fecha:** [DD/MM/AAAA]
-
-> Entrega: **sesión 4**, antes de la clase. Extensión máxima: 2 páginas.
+**Proyecto:** MisFinanzas  
+**Equipo:** Fernanda de Jesus Pat Palomo (23531112) · proyecto individual  
+**Dominio elegido:** Categoría → Gasto  
+**Repositorio:** https://github.com/FernandaPalomo/tecnm-desarrollo-web/tree/main/proyecto_integrador  
+**Fecha:** 04/12/2026
 
 ---
 
 ## 1. Problema y usuario
 
-[¿Qué problema resuelve? ¿Quién lo usaría? ¿Por qué es útil? 3–5 líneas.]
+Muchas personas (estudiantes, trabajadores jóvenes) no saben en qué se les va el dinero cada mes.
+MisFinanzas permite registrar cada gasto dentro de una categoría propia (Comida, Transporte, Renta…)
+y consultar cuánto se gastó por categoría en un mes. Es útil porque convierte gastos sueltos en un
+reporte mensual sencillo, sin hojas de cálculo ni aplicaciones complejas.
 
 ## 2. Entidades
 
-### Entidad principal: [nombre]
+### Entidad principal: Categoria
 
 | Campo | Tipo | Obligatorio | Regla |
 | :--- | :--- | :---: | :--- |
 | id | entero | sí | generado por el servidor |
-| [campo] | [tipo] | [sí/no] | [longitud, rango, etc.] |
+| nombre | texto | sí | 1–50 caracteres, sin espacios sobrantes |
+| total | decimal | sí | calculado por el servidor (suma de sus gastos) |
 | usuario_id | entero | sí | dueño del registro |
 
-### Entidad secundaria: [nombre]
+### Entidad secundaria: Gasto
 
 | Campo | Tipo | Obligatorio | Regla |
 | :--- | :--- | :---: | :--- |
 | id | entero | sí | generado por el servidor |
-| [padre]_id | entero | sí | llave foránea |
-| [campo] | [tipo] | [sí/no] | [regla] |
+| categoria_id | entero | sí | llave foránea a `categorias.id` |
+| monto | decimal | sí | `> 0` y `≤ 1,000,000`, redondeado a 2 decimales |
+| fecha | fecha | sí | no puede ser futura |
+| descripcion | texto | no | máximo 200 caracteres |
 
 ### Usuario
 
@@ -41,84 +46,79 @@
 | password_hash | texto | nunca se devuelve |
 | rol | texto | `user` o `admin` |
 
-**Relación:** [Entidad principal] 1 → N [Entidad secundaria].
+**Relación:** Categoria 1 → N Gasto.
 
 ## 3. Endpoints
-
-Máximo 10. Marca con `*` los que existen desde el Hito 1.
 
 | # | Método | Ruta | Qué hace | Auth | Hito |
 | :---: | :--- | :--- | :--- | :---: | :---: |
 | 1 | POST | `/api/registro` | Crea usuario | No | 2 |
 | 2 | POST | `/api/token` | Login y JWT | No | 2 |
-| 3 | GET | `/api/[padres]` | Lista los míos | Sí | 1* |
-| 4 | POST | `/api/[padres]` | Crea principal | Sí | 1* |
-| 5 | GET | `/api/[padres]/{id}/[hijos]` | Lista hijos | Sí | 1* |
-| 6 | POST | `/api/[padres]/{id}/[hijos]` | Crea hijo | Sí | 1* |
-| 7 | GET | `/api/[hijos]/{id}` | Consulta hijo | Sí | 1* |
-| 8 | DELETE | `/api/[hijos]/{id}` | Elimina hijo | Sí | 1* |
+| 3 | GET | `/api/categorias` | Lista las mías (admin: todas) | Sí | 1* |
+| 4 | POST | `/api/categorias` | Crea categoría | Sí | 1* |
+| 5 | GET | `/api/categorias/{id}/gastos?mes=AAAA-MM` | Lista gastos y total del mes | Sí | 1* |
+| 6 | POST | `/api/categorias/{id}/gastos` | Registra gasto | Sí | 1* |
+| 7 | GET | `/api/gastos/{id}` | Consulta gasto | Sí | 1* |
+| 8 | DELETE | `/api/gastos/{id}` | Elimina gasto (dueño o admin) | Sí | 1* |
 | 9 | GET | `/health` | Estado | No | 1* |
-| 10 | [opcional] | [ruta] | [filtro o total] | Sí | 3 |
+| 10 | GET | `/api/categorias/buscar?texto=` | Búsqueda por nombre | Sí | 3 |
 
 > En el Hito 1 se usa un usuario fijo; la autenticación real llega en el Hito 2.
 
 ## 4. Reglas de negocio
 
-1. [Regla 1: por ejemplo, el estado solo puede ser pendiente, en_progreso o hecha.]
-2. [Regla 2: por ejemplo, no se permiten reservas solapadas.]
-3. [Regla 3: por ejemplo, el monto debe ser mayor que cero.]
-4. [Regla 4: solo el dueño o un admin puede modificar/eliminar.]
-5. [Regla 5: filtro o total calculado.]
+1. El monto debe ser mayor que cero (y no mayor a 1,000,000).
+2. La fecha del gasto no puede ser futura.
+3. Cada persona solo ve sus categorías y gastos; el admin ve todo.
+4. Solo el dueño o un admin puede eliminar un gasto (si no, 403).
+5. El total del mes se calcula en la consulta (`?mes=AAAA-MM`) y la categoría guarda su total acumulado, actualizado en la misma transacción que crea o elimina el gasto.
 
 ## 5. Casos de prueba del Hito 1
 
 | # | Caso | Entrada | Resultado esperado |
 | :---: | :--- | :--- | :--- |
-| 1 | Crear principal válido | [JSON] | 201 |
-| 2 | Crear principal inválido | [JSON] | 422 |
-| 3 | Listar principales | — | 200 |
-| 4 | Crear hijo válido | [JSON] | 201 |
-| 5 | Hijo de un padre inexistente | [id] | 404 |
-| 6 | Eliminar hijo | [id] | 204 |
-| 7 | Obtener hijo eliminado | [id] | 404 |
-| 8 | Método no permitido | [ruta] | 405 |
+| 1 | Crear principal válido | `{"nombre":"Transporte"}` | 201 con `id` |
+| 2 | Crear principal inválido | `{}` | 422 con sobre de error |
+| 3 | Listar principales | — | 200 con lista |
+| 4 | Crear hijo válido | `{"monto":150.5,"fecha":"2026-11-20"}` | 201 |
+| 5 | Hijo de un padre inexistente | categoría 999 | 404 |
+| 6 | Listar hijos (con filtro por mes) | `?mes=2026-10` | 200 con lista y total |
+| 7 | Eliminar hijo y consultarlo | gasto 1 | 204 y luego 404 |
+| 8 | Método no permitido | `PATCH /api/gastos/1` | 405 |
 
 ## 6. Riesgos y mitigación
 
 | Riesgo | Probabilidad | Impacto | Mitigación |
 | :--- | :---: | :---: | :--- |
-| [Riesgo 1] | [alta/media/baja] | [alto/medio/bajo] | [acción] |
-| [Riesgo 2] | [ ] | [ ] | [acción] |
-| [Riesgo 3] | [ ] | [ ] | [acción] |
+| Trabajar sola concentra toda la carga | media | alto | Avanzar por hito con pruebas automáticas; nada se integra sin pruebas en verde |
+| Errores de redondeo con dinero | media | medio | Validar y redondear a 2 decimales en el DTO; documentar el trade-off |
+| Configurar mal JWT o CORS | baja | alto | Seguir la guía, probar 401/403 y CORS con pruebas específicas |
 
 ## 7. Plan por hito
 
 | Hito | Qué tendremos listo | Responsable principal |
 | :--- | :--- | :--- |
-| 1 | [Mock API, OpenAPI, pruebas] | [ ] |
-| 2 | [Capas, auth, RBAC] | [ ] |
-| 3 | [Persistencia, migración, OWASP] | [ ] |
-| 4 | [SPA, Dockerfile, demo] | [ ] |
+| 1 | Mock API, OpenAPI, 8 pruebas | Fernanda Pat |
+| 2 | Capas, registro/login, JWT, roles, 10 pruebas | Fernanda Pat |
+| 3 | SQLite + SQLAlchemy + Alembic, transacción, SQLi/CORS, 12 pruebas | Fernanda Pat |
+| 4 | SPA, Dockerfile, demo | Fernanda Pat |
 
 ## 8. Roles y compromiso
 
 | Integrante | Rol principal | Horas estimadas por semana | Commits por hito |
 | :--- | :--- | :---: | :---: |
-| [Nombre 1] | [Backend/datos] | [ ] | [ ] |
-| [Nombre 2] | [Frontend/calidad] | [ ] | [ ] |
+| Fernanda de Jesus Pat Palomo | Backend, datos, frontend y calidad | 6 | ≥ 1 |
 
-- [ ] Ambos leyeron la guía oficial.
-- [ ] Ambos aceptan el alcance y las reglas.
-- [ ] Ambos se comprometen a tener al menos un commit por hito.
+- [x] Leí la guía oficial.
+- [x] Acepto el alcance y las reglas.
+- [x] Me comprometo a tener al menos un commit por hito.
 
 ## 9. Declaración de alcance
 
-Confirmamos que el proyecto:
+- [x] Usa **2 entidades de negocio + usuario**.
+- [x] Tiene **8–10 endpoints**.
+- [x] No incluye pagos, chat, tiempo real, IA, apps móviles ni APIs externas.
+- [x] Usa el stack permitido (FastAPI, SQLite, SQLAlchemy, Alembic, HTML/CSS/JS vanilla).
+- [x] No copia el dominio ni el código de los laboratorios.
 
-- [ ] Usa **2 entidades de negocio + usuario**.
-- [ ] Tiene **8–10 endpoints**.
-- [ ] No incluye pagos, chat, tiempo real, IA, apps móviles ni APIs externas.
-- [ ] Usa el stack permitido.
-- [ ] No copia el dominio ni el código de los laboratorios.
-
-**Firmas:** [Nombre 1] · [Nombre 2]
+**Firma:** Fernanda de Jesus Pat Palomo
