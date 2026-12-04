@@ -44,8 +44,16 @@ Sin bloqueos por ahora.
 ## 5. Evidencia de pruebas
 
 ```text
-[Pegar aquí la salida de `pytest -q` del tag v0.1-hito1]
+$ pytest -q
+...............................                                    [100%]
+=========================== warnings summary ===========================
+(3 advertencias de librerías: opentelemetry, starlette.testclient y la clave
+corta usada a propósito en test_hito2.py::test_07_token_alterado_da_401)
 ```
+
+Suite completa (Hito 1 + Hito 2 + Hito 3 + migración) ejecutada el 04/12/2026 en GitHub
+Codespaces con Python 3.14.2: todas las pruebas en verde, sin fallos ni errores.
+Captura: [evidencias/pytest-2026-12-04.png](evidencias/pytest-2026-12-04.png)
 
 ## 6. Preguntas para el docente
 
