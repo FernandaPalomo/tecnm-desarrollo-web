@@ -1,218 +1,104 @@
-# Bitácora de Requerimientos y Auditoría IA — Sesión 17
+# Bitácora de la Sesión 17 — Control de Acceso Basado en Roles (RBAC)
+
 **Materia:** Desarrollo de Aplicaciones Web (DAB-2201)  
-**Tema:** Control de Acceso Basado en Roles (RBAC)  
 **Docente Titular:** MCC. Iván Márquez Larios (`ijmarquezl`)  
-**Estudiante:** Fernanda de Jesús Pat Palomo  
-**Matrícula:** [23531112]  
-**Track:** [ **Python/FastAPI** | PHP 8+ ]  
+**Estudiante:** Fernanda Palomo  
+**Matrícula:** 23531112  
+**Track:** Python/FastAPI  
+**Fecha:** 11/12/2026
 
 ---
 
-## 1. Fase 1: El Artesano (Dificultad Manual)
-*Reto:* Verificación manual de permisos de usuario (Admin/User)  
-*Describe qué dificultad encontraste al procesar la petición HTTP o validar campos a mano:*
-> Hacerlo a mano obliga a repetir en cada ruta la misma lógica: leer el encabezado `Authorization`, decodificar y validar el token, sacar el rol y comparar con el permitido. Lo más difícil es no mezclar las dos preguntas: primero hay que autenticar (¿quién eres?) y devolver `401` si no hay token o es inválido, y solo después autorizar (¿tu rol alcanza?) y devolver `403`. Si se revisa el rol antes de confirmar la identidad, a quien no tiene token se le puede responder `403` por error. Además, al copiar la verificación `if rol != "admin"` en cada endpoint es fácil olvidarla en alguno y dejar una ruta administrativa abierta.
+## 1. Resultado al que llegué
 
----
+**Resultado esperado:** Tus respuestas de autorización se verán así
 
-## 2. Fase 2: El Científico (Ingeniería de Requerimientos C-R-E-O)
+Implementé autenticación con JWT y autorización por roles en FastAPI. El administrador entra al panel, el usuario normal recibe 403, una petición sin token recibe 401 y el perfil funciona para cualquier usuario autenticado. La verificación quedó en verde con 6/6 casos.
 
-### 2.1 Matriz de Especificación Formal (Contrato OpenAPI / DTO)
-| Elemento C-R-E-O | Definición Técnica |
-| :--- | :--- |
-| **Contexto (C)** | FastAPI 0.110+ (Python 3.10+) o PHP 8.2 con servidor embebido |
-| **Rol (R)** | Arquitecto de software senior especialista en APIs RESTful y Seguridad Web |
-| **Especificación (E)** | Middleware de roles dinámico basado en claims JWT |
-| **Output (O)** | Solo código modular, esquemas Pydantic/DTO y códigos HTTP semánticos |
+```text
+==============================================================================
+VERIFICACIÓN DEL RESULTADO · 6 casos · app.py
+==============================================================================
+✅ 01. El administrador obtiene su token
+✅ 02. El usuario normal obtiene su token
+✅ 03. El admin entra al panel
+✅ 04. El usuario normal recibe 403
+✅ 05. Sin token recibe 401
+✅ 06. El perfil funciona para el usuario normal
+------------------------------------------------------------------------------
+RESULTADO: 6/6 casos correctos. ¡Resultado logrado!
+```
+
+## 2. Criterios de aceptación
+
+- [x] El administrador obtiene su token → HTTP 200
+- [x] El usuario normal obtiene su token → HTTP 200
+- [x] El admin entra al panel → HTTP 200
+- [x] El usuario normal recibe 403 → HTTP 403
+- [x] Sin token recibe 401 → HTTP 401
+- [x] El perfil funciona para el usuario normal → HTTP 200
 
 ### Matriz rol → permiso
-| Rol | `POST /api/token` | `GET /api/perfil` | `GET /api/admin/panel` |
+
+| Ruta | Sin token | Rol `user` | Rol `admin` |
 | :--- | :---: | :---: | :---: |
-| Sin token (anónimo) | ✅ 200 (con credenciales válidas) | ❌ 401 | ❌ 401 |
-| `user` (ana) | ✅ 200 | ✅ 200 | ❌ 403 |
-| `admin` (admin) | ✅ 200 | ✅ 200 | ✅ 200 |
+| `POST /api/token` | ✅ 200 (con credenciales válidas) | ✅ 200 | ✅ 200 |
+| `GET /api/perfil` | ❌ 401 | ✅ 200 | ✅ 200 |
+| `GET /api/admin/panel` | ❌ 401 | ❌ 403 | ✅ 200 |
 
-### 2.2 Prompt Estructurado
+## 3. Mi contrato C-R-E-O
+
+| Elemento | Definición |
+| :--- | :--- |
+| **Contexto** | FastAPI en Google Colab con Python 3.13, JWT firmado con `python-jose` (HS256) y usuarios simulados en memoria. El archivo debe llamarse `app.py` y pasar el verificador del curso. |
+| **Rol** | Desarrollador backend especializado en seguridad de APIs y control de acceso. |
+| **Especificación** | `POST /api/token` recibe `{usuario, password}` y devuelve `access_token` con `sub` y `rol` en los claims (401 si las credenciales son incorrectas). `GET /api/admin/panel` responde `{"panel":"admin"}` solo para `admin`, 403 para `user` y 401 sin token. `GET /api/perfil` devuelve `{usuario, rol}` para cualquier usuario autenticado. Usuarios: `admin/admin123` (admin) y `ana/secreta` (user). |
+| **Output** | Un solo archivo `app.py` completo, sin explicaciones fuera del código, con comentarios breves. |
+
+### Prompt que utilicé
+
 ```text
-Contexto: Trabajo con FastAPI 0.110+ en Python 3.10+, en un solo archivo app.py, ejecutado en Google Colab. Dependencias disponibles: fastapi, pydantic, PyJWT.
-
-Rol: Actúa como arquitecto de software senior especialista en APIs RESTful y seguridad web.
-
-Especificación: Implementa autenticación JWT con control de acceso basado en roles (RBAC).
-- Usuarios de prueba: admin/admin123 (rol admin) y ana/secreta (rol user).
-- POST /api/token recibe JSON {"usuario", "password"} y responde 200 con {"access_token", "token_type": "bearer"}. El token debe incluir en sus claims el usuario (sub), el rol y una expiración. Credenciales incorrectas responden 401.
-- Crea una dependencia que valide el token Bearer y responda 401 con WWW-Authenticate: Bearer si falta, es inválido o expiró.
-- Crea una dependencia reutilizable que exija un rol y responda 403 si el usuario autenticado no lo tiene.
-- GET /api/admin/panel responde 200 con {"panel": "admin"} solo para rol admin; un usuario con rol user recibe 403 y sin token se recibe 401 (no 403).
-- GET /api/perfil responde 200 con {"usuario", "rol"} para cualquier usuario autenticado.
-
-Output: Solo código Python modular en app.py, con esquemas Pydantic para la petición de login y la respuesta del token, y códigos HTTP semánticos. Sin explicaciones adicionales.
+Actúa como desarrollador backend especializado en seguridad de APIs.
+Contexto: FastAPI en Google Colab (Python 3.13), JWT con python-jose (HS256),
+usuarios en memoria. El archivo se llama app.py.
+Especificación:
+- POST /api/token recibe {"usuario", "password"} y devuelve {"access_token", "token_type"}.
+  El token debe incluir el usuario (sub) y el rol en sus claims. Credenciales incorrectas → 401.
+- GET /api/admin/panel responde 200 {"panel":"admin"} solo para rol admin,
+  403 para un usuario autenticado sin ese rol y 401 si no hay token.
+- GET /api/perfil responde 200 {"usuario", "rol"} para cualquier usuario autenticado.
+- Usuarios de prueba: admin/admin123 (admin) y ana/secreta (user).
+Separa la autenticación (¿quién eres?) de la autorización (¿tu rol alcanza?).
+Output: solo el código completo de app.py con comentarios breves.
 ```
 
----
+## 4. Decisiones de diseño
 
-## 3. Código Devuelto por el Modelo
-```python
-# Código devuelto por el LLM
-from fastapi import FastAPI, Depends, HTTPException, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from pydantic import BaseModel
-from datetime import datetime, timedelta
-import jwt
+- **¿Qué estructura elegiste y por qué?**
+  Separé la seguridad en dos dependencias. `get_current_user_claims` solo autentica: decodifica el token y, si falta o es inválido, responde 401. `require_role("admin")` se apoya en la anterior y solo autoriza: si el rol no coincide, responde 403. Así cada pregunta tiene su propio código HTTP y no se mezclan. Además, `require_role` recibe el rol como parámetro, por lo que se puede reutilizar en otras rutas sin repetir código.
 
-# Configuración de JWT
-SECRET_KEY = "super-secret-key-for-rbac-session-17"
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+- **¿Qué validaste en el borde de la API y qué dejaste a la lógica de negocio?**
+  En el borde validé la forma del login con un modelo de Pydantic (`LoginRequest`) y la presencia y validez del token con `HTTPBearer`. También verifico que el token traiga `sub` y `rol`; si falta alguno, lo trato como token inválido (401). La comprobación de credenciales y la decisión de qué rol puede entrar a cada ruta quedaron en la lógica de la aplicación.
 
-app = FastAPI(title="Sesión 17 - RBAC")
-security = HTTPBearer(auto_error=False)
+- **¿Qué cambiarías si mañana otro equipo consumiera tu API?**
+  Guardaría las contraseñas con hash bcrypt (`passlib` ya está instalado) en lugar de texto plano, movería la `SECRET_KEY` a una variable de entorno, usaría una base de datos real en vez de un diccionario y cambiaría `datetime.utcnow()`, que está obsoleto en Python 3.12+, por `datetime.now(timezone.utc)`. También documentaría la matriz de permisos para que el otro equipo sepa qué esperar de cada ruta.
 
-# Base de datos simulada en memoria
-USERS_DB = {
-    "admin": {"password": "admin123", "rol": "admin"},
-    "ana": {"password": "secreta", "rol": "user"}
-}
+## 5. Errores, hallazgos y correcciones
 
-# Modelos de Pydantic
-class LoginRequest(BaseModel):
-    usuario: str
-    password: str
+- **¿Qué caso de la verificación falló primero?**
+  Al ejecutar la verificación apareció que faltaba el módulo `python-jose`, por lo que agregué en la celda una comprobación que lo instala si no está disponible. Después de eso, los 6 casos pasaron.
 
-class TokenResponse(BaseModel):
-    access_token: str
-    token_type: str
+- **¿Qué aprendiste al corregirlo?**
+  Que el entorno también forma parte del resultado: el código puede estar bien y aun así fallar si las dependencias no están cargadas. También reforcé la diferencia entre 401 y 403: el 401 significa que no sé quién eres, y el 403 que sí sé quién eres pero tu rol no alcanza. Un hallazgo importante es que `HTTPBearer` decide qué código devolver cuando no hay token; en versiones anteriores de FastAPI devolvía 403 en ese caso, así que conviene verificarlo siempre con pruebas y no darlo por hecho.
 
-# Función para crear el token de acceso
-def crear_access_token(data: dict):
-    to_encode = data.copy()
-    expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire})
-    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+- **¿Qué harías distinto la próxima vez?**
+  Revisaría primero las dependencias del entorno antes de correr la verificación y escribiría las pruebas de 401 y 403 desde el inicio, porque son justo los casos donde es más fácil confundir autenticación con autorización.
 
-# Dependencia para obtener y validar el usuario actual desde el JWT
-def obtener_usuario_actual(credentials: HTTPAuthorizationCredentials = Depends(security)):
-    if not credentials:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="No autenticado",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    token = credentials.credentials
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        usuario: str = payload.get("sub")
-        rol: str = payload.get("rol")
-        if usuario is None or rol is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Token inválido",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-        return {"usuario": usuario, "rol": rol}
-    except jwt.PyJWTError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token inválido o expirado",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+## 6. Evidencia
 
-# Dependencia para requerir un rol específico
-class RequerirRol:
-    def __init__(self, rol_permitido: str):
-        self.rol_permitido = rol_permitido
-
-    def __call__(self, usuario_actual: dict = Depends(obtener_usuario_actual)):
-        if usuario_actual["rol"] != self.rol_permitido:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="No tiene permisos suficientes para acceder a este recurso"
-            )
-        return usuario_actual
-
-# Endpoint de autenticación (Login)
-@app.post("/api/token", response_model=TokenResponse)
-def login(payload: LoginRequest):
-    user = USERS_DB.get(payload.usuario)
-    if not user or user["password"] != payload.password:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Credenciales incorrectas"
-        )
-
-    # Guardamos el rol y el usuario (sub) en los claims del token
-    token = crear_access_token({"sub": payload.usuario, "rol": user["rol"]})
-    return {"access_token": token, "token_type": "bearer"}
-
-# Endpoint protegido para administradores
-@app.get("/api/admin/panel", dependencies=[Depends(RequerirRol("admin"))])
-def admin_panel():
-    return {"panel": "admin"}
-
-# Endpoint protegido para cualquier usuario autenticado
-@app.get("/api/perfil")
-def obtener_perfil(usuario_actual: dict = Depends(obtener_usuario_actual)):
-    return {"usuario": usuario_actual["usuario"], "rol": usuario_actual["rol"]}
-```
-
----
-
-## 4. Fase 3: El Auditor (Resultados del Test Harness HTTP)
-*Pruebas ejecutadas:* Pruebas de acceso denegado por rol insuficiente (HTTP 403)
-
-Resultado del verificador: **6/6 casos correctos**.
-
-* [x] Respuestas semánticas correctas (`200 OK`, `201 Created`, `400 Bad Request`, `422 Unprocessable`).
-* [x] No existen respuestas HTTP `500 Internal Server Error` no capturadas.
-* [x] Encabezados `Content-Type: application/json` correctamente configurados.
-
-| # | Caso | Esperado | Resultado |
-| :-- | :--- | :--- | :--- |
-| 01 | El administrador obtiene su token | 200 | ✅ |
-| 02 | El usuario normal obtiene su token | 200 | ✅ |
-| 03 | El admin entra al panel | 200 + `{"panel": "admin"}` | ✅ |
-| 04 | El usuario normal recibe 403 | 403 | ✅ |
-| 05 | Sin token recibe 401 | 401 | ✅ |
-| 06 | El perfil funciona para el usuario normal | 200 + `{"usuario": "ana", "rol": "user"}` | ✅ |
-
-### Reporte Crítico
-*¿Qué código de estado HTTP o falla de seguridad omitió la IA y cómo lo corregiste?*
-> Los códigos HTTP quedaron bien: la IA separó correctamente `401` (sin token, token inválido o vencido, con `WWW-Authenticate: Bearer`) de `403` (autenticado pero sin permiso). Las fallas están en la seguridad del código, que el verificador no revisa:
->
-> 1. **Clave secreta escrita en el código.** `SECRET_KEY` está fija en `app.py`; si el archivo se sube a GitHub, cualquiera podría firmar tokens con rol `admin`. Corrección: leerla de una variable de entorno.
-> 2. **`datetime.utcnow()` está obsoleto** desde Python 3.12 (el entorno usa 3.13) y genera una advertencia. Corrección: `datetime.now(timezone.utc)`.
-> 3. **Contraseñas en texto plano** en `USERS_DB`. Aceptable solo para el laboratorio; en un sistema real se guardan con hash (bcrypt, ya instalado vía passlib).
-> 4. **`RequerirRol` solo acepta un rol** y compara por igualdad, por lo que no escala si más adelante hay varios roles con acceso a una misma ruta. Corrección: recibir una lista de roles permitidos.
-> 5. **El rol viaja en el token** y se confía en él hasta que expira (30 min): si a un usuario le quitan el rol de admin, su token anterior sigue funcionando hasta vencer.
->
-> Corrección propuesta para los puntos 1 a 4:
->
-> ```python
-> import os
-> from datetime import datetime, timedelta, timezone
->
-> SECRET_KEY = os.environ.get("SECRET_KEY", "solo-para-desarrollo")
->
-> def crear_access_token(data: dict):
->     to_encode = data.copy()
->     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
->     to_encode.update({"exp": expire})
->     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
->
-> class RequerirRol:
->     def __init__(self, *roles_permitidos: str):
->         self.roles_permitidos = roles_permitidos
->
->     def __call__(self, usuario_actual: dict = Depends(obtener_usuario_actual)):
->         if usuario_actual["rol"] not in self.roles_permitidos:
->             raise HTTPException(
->                 status_code=status.HTTP_403_FORBIDDEN,
->                 detail="No tiene permisos suficientes para acceder a este recurso",
->             )
->         return usuario_actual
->
-> # Uso: Depends(RequerirRol("admin"))  o  Depends(RequerirRol("admin", "editor"))
-> ```
+- **Commit:** [enlace al commit]
+- **Cuaderno ejecutado:** [enlace al cuaderno en tu fork]
+- **Presentación:** https://ijmarquezl.github.io/tecnm-desarrollo-web/presentaciones/sesion17.html
 
 ---
 **Firma digital:** FernandaPalomo
